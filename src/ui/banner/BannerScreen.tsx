@@ -83,9 +83,6 @@ export function BannerScreen({ game, onRaise }: Props) {
 
   return (
     <section className="placeholder-screen">
-      <header className="scroll-header">
-        <h2>{strings.screens.banner.title}</h2>
-      </header>
       <div className="banner-layout">
         <BannerArt />
         <div className="banner-side panel">

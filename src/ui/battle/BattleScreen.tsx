@@ -33,9 +33,6 @@ export function BattleScreen({ team, gold, onVictory }: Props) {
 
   return (
     <section className="placeholder-screen">
-      <header className="scroll-header">
-        <h2>{strings.screens.battle.title}</h2>
-      </header>
       <div className="battle-lobby panel">
         <h3>{t.lobbyTitle}</h3>
         <p>{t.lobbyText}</p>

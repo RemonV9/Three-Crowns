@@ -145,9 +145,6 @@ export function FormationScreen({ formation, owned, onChange }: Props) {
 
   return (
     <section className="placeholder-screen formation-screen">
-      <header className="scroll-header">
-        <h2>{strings.screens.formation.title}</h2>
-      </header>
       <p className="fm-hint">{t.hint}</p>
       <div className="fm-layout">
         <div className="fm-board panel">

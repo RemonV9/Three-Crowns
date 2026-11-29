@@ -1,10 +1,10 @@
 import type { NavScreenId } from '../screens';
 
 // Simple placeholder icons drawn in SVG. Replaced by richer art later.
-export function NavIcon({ screen }: { screen: NavScreenId }) {
+export function NavIcon({ screen, size = 26 }: { screen: NavScreenId; size?: number }) {
   const common = {
-    width: 26,
-    height: 26,
+    width: size,
+    height: size,
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',

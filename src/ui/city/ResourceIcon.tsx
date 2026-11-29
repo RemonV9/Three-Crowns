@@ -1,7 +1,7 @@
 import type { ProductId } from '../../data/buildings';
 
-export function ResourceIcon({ id, size = 20 }: { id: ProductId; size?: number }) {
-  const common = { width: size, height: size, viewBox: '0 0 24 24', className: 'res-icon', 'aria-hidden': true };
+export function ResourceIcon({ id, size = 20, x, y }: { id: ProductId; size?: number; x?: number; y?: number }) {
+  const common = { width: size, height: size, x, y, viewBox: '0 0 24 24', className: 'res-icon', 'aria-hidden': true };
   switch (id) {
     case 'rice':
       return (

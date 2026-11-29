@@ -98,9 +98,6 @@ export function GeneralsScreen({ roster }: { roster: Readonly<Record<string, num
 
   return (
     <section className="placeholder-screen">
-      <header className="scroll-header">
-        <h2>{strings.screens.generals.title}</h2>
-      </header>
       <div className="roster-layout">
         <div className="roster-grid">
           {generals.map((g) => (

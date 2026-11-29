@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { buildingOrder, buildings, cityConfig, type BuildingId, type Cost, type ProductId, type ResourceId } from '../../data/buildings';
+import { useEffect, useState, type ReactNode } from 'react';
+import { buildingOrder, buildings, cityConfig, type BuildingId, type Cost, type ResourceId } from '../../data/buildings';
 import { strings } from '../../data/strings';
 import {
   build,
@@ -15,28 +15,33 @@ import {
   type Building,
 } from '../../engine/city';
 import { collectBuilding, type GameState } from '../../engine/state';
-import { BuildingArt, Scaffolding } from './BuildingArt';
+import { BuildingArt } from './BuildingArt';
 import { formatDuration, formatRate } from './format';
 import { ResourceIcon } from './ResourceIcon';
+import { TownScene, type Plop } from './TownScene';
 import './city.css';
 
 const t = strings.city;
 const RESOURCES: ResourceId[] = ['rice', 'timber', 'iron', 'gold'];
 
+export interface HubButton {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  big?: boolean;
+  badge?: boolean;
+  locked?: boolean;
+  onClick: () => void;
+}
+
 interface Props {
   game: GameState;
   onChange: (update: (g: GameState) => GameState) => void;
+  left: HubButton[];
+  right: HubButton[];
 }
 
 type Selection = { kind: 'tile'; x: number; y: number } | { kind: 'building'; uid: string } | null;
-
-interface Plop {
-  id: number;
-  x: number;
-  y: number;
-  product: ProductId;
-  amount: number;
-}
 
 function CostList({ cost, have }: { cost: Cost; have: Record<ResourceId, number> }) {
   return (
@@ -50,7 +55,18 @@ function CostList({ cost, have }: { cost: Cost; have: Record<ResourceId, number>
   );
 }
 
-export function HeartsteadScreen({ game, onChange }: Props) {
+function RoundButton({ b }: { b: HubButton }) {
+  return (
+    <button type="button" className={`hub-btn${b.big ? ' is-big' : ''}${b.locked ? ' is-locked' : ''}`} onClick={b.onClick}>
+      <span className="hub-btn-face">{b.icon}</span>
+      <span className="hub-btn-label">{b.label}</span>
+      {b.badge && <span className="hub-badge">!</span>}
+    </button>
+  );
+}
+
+/** Heartstead: the town is the home screen; everything else opens from its buttons. */
+export function HeartsteadScreen({ game, onChange, left, right }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [selection, setSelection] = useState<Selection>(null);
   const [plops, setPlops] = useState<Plop[]>([]);
@@ -61,15 +77,9 @@ export function HeartsteadScreen({ game, onChange }: Props) {
     return () => clearInterval(timer);
   }, []);
 
-  const byTile = new Map(city.buildings.map((b) => [`${b.x},${b.y}`, b]));
   const selected = selection?.kind === 'building' ? city.buildings.find((b) => b.uid === selection.uid) : undefined;
-
-  const tapBuilding = (b: Building) => {
-    const at = Date.now();
-    setNow(at);
-    setSelection({ kind: 'building', uid: b.uid });
-    if (b.level > 0 && pending(b, at) >= 1) collectFrom(b, at);
-  };
+  const selectedTile =
+    selection?.kind === 'tile' ? { x: selection.x, y: selection.y } : selected ? { x: selected.x, y: selected.y } : null;
 
   const collectFrom = (b: Building, at: number) => {
     // What this tap yields, from the state on screen; the update itself is applied to the latest state.
@@ -79,6 +89,13 @@ export function HeartsteadScreen({ game, onChange }: Props) {
     const id = at + Math.random();
     setPlops((p) => [...p, { id, x: b.x, y: b.y, product: preview.product, amount: preview.amount }]);
     setTimeout(() => setPlops((p) => p.filter((x) => x.id !== id)), 1100);
+  };
+
+  const tapBuilding = (b: Building) => {
+    const at = Date.now();
+    setNow(at);
+    setSelection({ kind: 'building', uid: b.uid });
+    if (b.level > 0 && pending(b, at) >= 1) collectFrom(b, at);
   };
 
   const doBuild = (type: BuildingId, x: number, y: number) => {
@@ -98,88 +115,60 @@ export function HeartsteadScreen({ game, onChange }: Props) {
     });
   };
 
-  const tiles = [];
-  for (let y = 0; y < cityConfig.gridRows; y++) {
-    for (let x = 0; x < cityConfig.gridCols; x++) {
-      const b = byTile.get(`${x},${y}`);
-      const isSel =
-        (selection?.kind === 'tile' && selection.x === x && selection.y === y) ||
-        (b && selection?.kind === 'building' && selection.uid === b.uid);
-      const ready = b && b.level > 0 && pending(b, now) >= 1;
-      const rubble = !b && (x * 7 + y * 13) % 5 === 0;
-      tiles.push(
-        <button
-          key={`${x},${y}`}
-          type="button"
-          className={`city-tile${b ? ' has-building' : ''}${isSel ? ' is-selected' : ''}${rubble ? ' is-rubble' : ''}`}
-          onClick={() => (b ? tapBuilding(b) : setSelection({ kind: 'tile', x, y }))}
-        >
-          {b && (
-            <>
-              <BuildingArt type={b.type} />
-              {b.work && <Scaffolding />}
-              {b.level > 0 && <span className="tile-level">{t.level(b.level)}</span>}
-              {b.work && (
-                <span className="tile-timer">
-                  <span className="bar bar-meter">
-                    <span
-                      style={{
-                        width: `${Math.min(100, (1 - (b.work.endsAt - now) / (upgradeSeconds(b.type, b.work.toLevel) * 1000)) * 100)}%`,
-                      }}
-                    />
-                  </span>
-                  {formatDuration((b.work.endsAt - now) / 1000)}
-                </span>
-              )}
-              {ready && (
-                <span className="tile-bubble">
-                  <ResourceIcon id={buildings[b.type].produces} size={18} />
-                </span>
-              )}
-            </>
-          )}
-          {plops
-            .filter((p) => p.x === x && p.y === y)
-            .map((p) => (
-              <span key={p.id} className="plop">
-                <ResourceIcon id={p.product} size={18} />+{p.amount}
-              </span>
-            ))}
-        </button>,
-      );
-    }
-  }
-
   return (
-    <section className="heartstead">
-      <div className="res-bar">
+    <section className="town">
+      <TownScene
+        city={city}
+        now={now}
+        selected={selectedTile}
+        plops={plops}
+        onTile={(x, y) => setSelection({ kind: 'tile', x, y })}
+        onBuilding={tapBuilding}
+      />
+      <div className="town-plaque">
+        <span>{strings.screens.heartstead.title}</span>
+      </div>
+      <div className="town-resources">
         {RESOURCES.map((r) => (
-          <span key={r} className="res-item" title={t.resources[r]}>
-            <ResourceIcon id={r} />
+          <span key={r} className="town-res" title={t.resources[r]}>
+            <ResourceIcon id={r} size={22} />
             <strong>{Math.floor(city.resources[r])}</strong>
           </span>
         ))}
-        <span className="res-item" title={t.resources.seals}>
-          <ResourceIcon id="seals" />
+        <span className="town-res" title={t.resources.seals}>
+          <ResourceIcon id="seals" size={22} />
           <strong>{game.seals}</strong>
         </span>
       </div>
-      <div className="city-layout">
-        <div className="city-board">
-          <div className="city-grid" style={{ '--cols': cityConfig.gridCols, '--rows': cityConfig.gridRows } as CSSProperties}>
-            {tiles}
-          </div>
-        </div>
-        <aside className="city-panel panel">
-          {selected ? (
-            <BuildingPanel b={selected} now={now} game={game} onCollect={() => collectFrom(selected, Date.now())} onUpgrade={() => doUpgrade(selected.uid)} />
-          ) : selection?.kind === 'tile' ? (
-            <BuildMenu game={game} onBuild={(type) => doBuild(type, selection.x, selection.y)} />
-          ) : (
-            <p className="city-hint">{t.hint}</p>
-          )}
-        </aside>
+      <div className="hub-corner hub-left">
+        {left.map((b) => (
+          <RoundButton key={b.id} b={b} />
+        ))}
       </div>
+      <div className="hub-corner hub-right">
+        {right.map((b) => (
+          <RoundButton key={b.id} b={b} />
+        ))}
+      </div>
+      {selection && (
+        <aside className="town-panel panel">
+          <button type="button" className="town-panel-close" aria-label={t.close} onClick={() => setSelection(null)}>
+            ×
+          </button>
+          {selected ? (
+            <BuildingPanel
+              b={selected}
+              now={now}
+              game={game}
+              onCollect={() => collectFrom(selected, Date.now())}
+              onUpgrade={() => doUpgrade(selected.uid)}
+            />
+          ) : selection.kind === 'tile' ? (
+            <BuildMenu game={game} onBuild={(type) => doBuild(type, selection.x, selection.y)} />
+          ) : null}
+        </aside>
+      )}
+      {!selection && city.buildings.length === 0 && <p className="town-hint">{t.hint}</p>}
     </section>
   );
 }

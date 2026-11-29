@@ -27,8 +27,8 @@ export interface BuildingDef {
 }
 
 export const cityConfig = {
-  gridCols: 9,
-  gridRows: 5,
+  gridCols: 10,
+  gridRows: 8,
   /** Production stops after this many hours without collecting (also while offline). */
   offlineCapHours: 8,
   /** Upgrade to level n+1 costs buildCost × costGrowth^n and takes buildSeconds × timeGrowth^n. */
