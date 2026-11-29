@@ -8,13 +8,13 @@ export interface Point {
 // Player on the left facing right, enemies mirrored on the right.
 const PLAYER_SLOTS: Record<Row, Point[]> = {
   front: [
-    { x: 37, y: 40 },
-    { x: 42, y: 66 },
-    { x: 37, y: 93 },
+    { x: 40, y: 38 },
+    { x: 45, y: 54 },
+    { x: 40, y: 70 },
   ],
   back: [
-    { x: 18, y: 53 },
-    { x: 23, y: 80 },
+    { x: 25, y: 46 },
+    { x: 29, y: 63 },
   ],
 };
 

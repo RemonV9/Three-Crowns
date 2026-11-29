@@ -90,6 +90,8 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
   const [queued, setQueued] = useState<string[]>([]);
 
   const speedRef = useRef(prefs.speed);
+  const pausedRef = useRef(false);
+  const [paused, setPaused] = useState(false);
   const pendingRef = useRef<string[]>([]);
   const nextId = useRef(1);
 
@@ -107,15 +109,21 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
     let cancelled = false;
     const timers = new Set<ReturnType<typeof setTimeout>>();
 
-    const sleep = (ms: number) =>
+    const wait = (ms: number) =>
       new Promise<void>((resolve, reject) => {
         const t = setTimeout(() => {
           timers.delete(t);
           if (cancelled) reject(CANCELLED);
           else resolve();
-        }, ms / speedRef.current);
+        }, ms);
         timers.add(t);
       });
+
+    // Waits the scaled time, then holds while the battle is paused.
+    const sleep = async (ms: number) => {
+      await wait(ms / speedRef.current);
+      while (pausedRef.current) await wait(100);
+    };
 
     const later = (fn: () => void, ms: number) => {
       const t = setTimeout(() => {
@@ -296,37 +304,22 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
     [battle],
   );
 
-  const setSpeed = (speed: number) => onPrefsChange({ ...prefs, speed });
+  const cycleSpeed = () => {
+    const speeds = T.speeds as readonly number[];
+    onPrefsChange({ ...prefs, speed: speeds[(speeds.indexOf(prefs.speed) + 1) % speeds.length]! });
+  };
   const toggleAuto = () => onPrefsChange({ ...prefs, auto: !prefs.auto });
+  const togglePause = () => {
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
+  };
 
   // ------------------------------------------------------------------- render
   const rootStyle = { '--spd': prefs.speed } as CSSProperties;
   const players = battle.side('player');
 
   return (
-    <div className="battle-root" style={rootStyle}>
-      <div className="battle-topbar">
-        <button type="button" className="btn-small" onClick={onExit}>
-          {strings.battle.retreat}
-        </button>
-        <div className="battle-round">{round > 0 ? strings.battle.round(round) : ''}</div>
-        <div className="battle-controls">
-          {T.speeds.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`btn-small${prefs.speed === s ? ' is-on' : ''}`}
-              onClick={() => setSpeed(s)}
-            >
-              {s}×
-            </button>
-          ))}
-          <button type="button" className={`btn-small btn-auto${prefs.auto ? ' is-on' : ''}`} onClick={toggleAuto}>
-            {strings.battle.auto}
-          </button>
-        </div>
-      </div>
-
+    <div className={`battle-root${paused ? ' is-paused' : ''}`} style={rootStyle}>
       <div className="battle-field" style={{ animationName: shake ? (shake % 2 ? 'shake-a' : 'shake-b') : 'none' }}>
         <BattleBackdrop />
         {battle.units.map((u) => {
@@ -344,18 +337,13 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
             >
               <div className="bf-bars">
                 <div className="bf-statuses">
-                  {v.statuses.map((s) => (
-                    <StatusIcon key={s} type={s} />
+                  {v.statuses.map((st) => (
+                    <StatusIcon key={st} type={st} />
                   ))}
                 </div>
                 <div className={`bar bar-hp side-${u.side}`}>
                   <span style={{ width: `${(v.hp / v.maxHp) * 100}%` }} />
                 </div>
-                {u.stratagem && (
-                  <div className="bar bar-meter">
-                    <span style={{ width: `${(v.meter / battle.config.meterMax) * 100}%` }} />
-                  </div>
-                )}
               </div>
               <div
                 className="bf-figure"
@@ -367,7 +355,7 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
                   <UnitFigure phase={u.phase} weapon={u.weapon} side={u.side} />
                 )}
               </div>
-              <div className="bf-name">{u.name}</div>
+              {u.side === 'enemy' && <div className="bf-name">{u.name}</div>}
               {floats
                 .filter((f) => f.uid === u.uid)
                 .map((f) => (
@@ -387,56 +375,74 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
           </div>
         )}
         {startBanner && <div className="bf-start">{strings.battle.start}</div>}
-
-        {result && (
-          <div className={`bf-result is-${result.outcome}`}>
-            <h2>{result.outcome === 'victory' ? strings.battle.victory : strings.battle.defeat}</h2>
-            <p>{strings.battle.stats(Math.min(battle.round, battle.config.maxRounds), result.seconds)}</p>
-            {result.reward && <p className="bf-reward">{result.reward}</p>}
-            <div className="bf-result-buttons">
-              <button type="button" className="btn-seal" onClick={onRestart}>
-                {strings.battle.fightAgain}
-              </button>
-              <button type="button" className="btn-small" onClick={onExit}>
-                {strings.battle.leave}
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
-      <div className="battle-hud">
+      <div className="bt-info">
+        <span className="bt-pill">{round > 0 ? strings.battle.round(round) : strings.battle.start}</span>
+      </div>
+      <button type="button" className="btn-small bt-retreat" onClick={onExit}>
+        {strings.battle.retreat}
+      </button>
+
+      <div className="bt-controls">
+        <button type="button" className={`bt-round${paused ? ' is-on' : ''}`} onClick={togglePause} aria-label={strings.battle.pause}>
+          {paused ? '▶' : 'II'}
+        </button>
+        <button type="button" className={`bt-round${prefs.auto ? ' is-on' : ''}`} onClick={toggleAuto}>
+          {strings.battle.auto}
+        </button>
+        <button type="button" className="bt-round" onClick={cycleSpeed}>
+          {prefs.speed}×
+        </button>
+      </div>
+
+      <div className="bt-cards">
         {players.map((u) => {
           const v = view[u.uid]!;
           const ready = !v.down && !!u.stratagem && v.meter >= battle.config.meterMax;
           const isQueued = queued.includes(u.uid);
-          const color = PHASE_COLORS[u.phase];
           return (
             <button
               key={u.uid}
               type="button"
-              className={`hud-card${ready ? ' is-ready' : ''}${v.down ? ' is-down' : ''}${isQueued ? ' is-queued' : ''}`}
-              style={{ '--phase': color.main } as CSSProperties}
+              className={`bt-card${ready ? ' is-ready' : ''}${v.down ? ' is-down' : ''}${isQueued ? ' is-queued' : ''}`}
+              style={{ '--phase': PHASE_COLORS[u.phase].main } as CSSProperties}
               disabled={v.down}
               onClick={() => requestStratagem(u.uid)}
             >
-              <GeneralArt id={u.id} variant="card" expression={v.down ? 'sad' : 'neutral'} className="hud-portrait" />
-              <span className="hud-info">
-                <span className="hud-name">{u.name}</span>
+              <GeneralArt id={u.id} variant="card" expression={v.down ? 'sad' : ready ? 'happy' : 'neutral'} />
+              <span className="bt-card-info">
+                <span className="bt-hp">
+                  <small>HP</small> {Math.ceil(v.hp)}
+                </span>
                 <span className="bar bar-hp side-player">
                   <span style={{ width: `${(v.hp / v.maxHp) * 100}%` }} />
                 </span>
                 <span className="bar bar-meter">
                   <span style={{ width: `${(v.meter / battle.config.meterMax) * 100}%` }} />
                 </span>
-                <span className="hud-skill">
-                  {isQueued ? strings.battle.queued : ready ? strings.battle.ready : u.stratagem?.name}
-                </span>
               </span>
+              {(ready || isQueued) && <span className="bt-ready">{isQueued ? strings.battle.queued : strings.battle.ready}</span>}
             </button>
           );
         })}
       </div>
+
+      {result && (
+        <div className={`bf-result is-${result.outcome}`}>
+          <h2>{result.outcome === 'victory' ? strings.battle.victory : strings.battle.defeat}</h2>
+          <p>{strings.battle.stats(Math.min(battle.round, battle.config.maxRounds), result.seconds)}</p>
+          {result.reward && <p className="bf-reward">{result.reward}</p>}
+          <div className="bf-result-buttons">
+            <button type="button" className="btn-seal" onClick={onRestart}>
+              {strings.battle.fightAgain}
+            </button>
+            <button type="button" className="btn-small" onClick={onExit}>
+              {strings.battle.leave}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -446,32 +452,49 @@ function BattleBackdrop() {
     <svg className="bf-backdrop" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
         <linearGradient id="bf-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#140f1c" />
-          <stop offset="0.55" stopColor="#3a1a26" />
-          <stop offset="1" stopColor="#6b2a22" />
+          <stop offset="0" stopColor="#5aa8e8" />
+          <stop offset="0.6" stopColor="#bfe3fa" />
+          <stop offset="1" stopColor="#e8f6ff" />
         </linearGradient>
         <linearGradient id="bf-ground" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3a2a22" />
-          <stop offset="1" stopColor="#1a120f" />
+          <stop offset="0" stopColor="#9ccf62" />
+          <stop offset="1" stopColor="#5f9a3e" />
         </linearGradient>
       </defs>
       <rect width="1280" height="720" fill="url(#bf-sky)" />
-      <circle cx="1040" cy="120" r="60" fill="#e8c26a" opacity="0.15" />
-      <path d="M0 260 L120 200 L230 240 L380 170 L520 230 L640 190 L800 240 L950 180 L1100 230 L1280 200 V330 H0 Z" fill="#2a1520" />
-      {/* ruined wall */}
-      <path
-        d="M0 300 H180 V270 H200 V300 H420 V280 H440 V250 H470 V300 H760 V275 H790 V300 H1010 V265 H1030 V300 H1280 V340 H0 Z"
-        fill="#1f1418"
-      />
-      <rect y="330" width="1280" height="390" fill="url(#bf-ground)" />
-      <ellipse cx="640" cy="560" rx="560" ry="120" fill="#000" opacity="0.18" />
-      {[160, 540, 900, 1180].map((x) => (
-        <g key={x}>
-          <line x1={x} y1="296" x2={x} y2="318" stroke="#2a1a14" strokeWidth="2" />
-          <circle cx={x} cy="290" r="7" fill="#ff9a3c" opacity="0.85" />
-          <circle cx={x} cy="290" r="18" fill="#ff9a3c" opacity="0.15" />
+      {[
+        [180, 90, 1],
+        [520, 60, 0.8],
+        [980, 110, 1.2],
+      ].map(([x, y, sc], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${sc})`} fill="#ffffff" opacity="0.85">
+          <ellipse cx="0" cy="0" rx="90" ry="22" />
+          <ellipse cx="-40" cy="-12" rx="40" ry="20" />
+          <ellipse cx="30" cy="-16" rx="46" ry="24" />
         </g>
       ))}
+      <path d="M0 250 L140 190 L260 230 L420 160 L560 220 L700 180 L860 230 L1000 170 L1140 220 L1280 190 V300 H0 Z" fill="#8fb8d8" />
+      <path d="M0 280 Q160 240 320 275 T640 265 T960 270 T1280 260 V320 H0 Z" fill="#7fb06a" />
+      <rect y="300" width="1280" height="420" fill="url(#bf-ground)" />
+      <path d="M560 300 Q600 500 500 720 L780 720 Q680 500 720 300 Z" fill="#c9b07a" opacity="0.35" />
+      {[
+        [120, 420, 1.2],
+        [1140, 380, 1],
+        [300, 640, 1.4],
+        [980, 660, 1.1],
+        [640, 330, 0.7],
+      ].map(([x, y, sc], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${sc})`}>
+          <ellipse cx="0" cy="8" rx="34" ry="8" fill="rgba(0,0,0,0.15)" />
+          <path d="M-30 8 Q-26 -14 -4 -16 Q20 -18 30 8 Z" fill="#a8a08e" stroke="#6e6656" strokeWidth="1.5" />
+          <path d="M-10 -14 Q4 -18 18 -6" stroke="#cfc8b6" strokeWidth="3" fill="none" />
+        </g>
+      ))}
+      {Array.from({ length: 40 }, (_, i) => {
+        const x = (i * 197) % 1280;
+        const y = 320 + ((i * 113) % 390);
+        return <path key={i} d={`M${x} ${y} l4 -10 l3 10 l4 -8 l2 8`} stroke="#5f9a3e" strokeWidth="2" fill="none" opacity="0.7" />;
+      })}
     </svg>
   );
 }

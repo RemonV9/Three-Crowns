@@ -39,6 +39,7 @@ export const strings = {
     leave: 'Leave',
     stunned: 'Stunned!',
     reflected: 'Reflected!',
+    pause: 'Pause',
   },
   formation: {
     hint: 'Tap a slot, then a general to place her. Tap two slots to swap them. Generals side by side in a row whose Phases feed each other gain +10% Attack.',
