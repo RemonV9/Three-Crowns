@@ -2,7 +2,8 @@ import { useState, type CSSProperties } from 'react';
 import { generals, type General } from '../../data/generals';
 import { strings } from '../../data/strings';
 import type { Stats } from '../../engine/types';
-import { UnitFigure } from '../battle/UnitFigure';
+import { appearances } from '../../data/appearances';
+import { GeneralArt, type Expression } from '../art/GeneralArt';
 import { PHASE_COLORS } from '../theme';
 
 const STAT_KEYS: (keyof Stats)[] = ['hp', 'attack', 'defense', 'speed', 'chargeRate'];
@@ -11,15 +12,34 @@ function Stars({ n }: { n: number }) {
   return <span className="stars">{'★'.repeat(n)}</span>;
 }
 
+const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'angry', 'sad'];
+
 function GeneralDetail({ g }: { g: General }) {
   const t = strings.roster;
+  const [expression, setExpression] = useState<Expression>('neutral');
+  const hasArt = !!appearances[g.id];
   const color = PHASE_COLORS[g.phase];
   return (
     <article className="general-detail panel" style={{ '--phase': color.main } as CSSProperties}>
       <div className="gd-head">
-        <div className="gd-figure">
-          <UnitFigure phase={g.phase} weapon={g.weapon} side="player" />
+        <div className="gd-art">
+          <GeneralArt id={g.id} variant="card" expression={expression} className="gd-card" />
+          {hasArt && (
+            <div className="gd-expressions">
+              {EXPRESSIONS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  className={`btn-small${e === expression ? ' is-on' : ''}`}
+                  onClick={() => setExpression(e)}
+                >
+                  {t.expressions[e]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+        <GeneralArt id={g.id} variant="chibi" expression={expression} className="gd-chibi" />
         <div>
           <Stars n={g.stars} />
           <h3>{g.name}</h3>
@@ -80,15 +100,13 @@ export function GeneralsScreen() {
               style={{ '--phase': PHASE_COLORS[g.phase].main } as CSSProperties}
               onClick={() => setSelected(g.id)}
             >
-              <span className="rc-figure">
-                <UnitFigure phase={g.phase} weapon={g.weapon} side="player" />
-              </span>
+              <GeneralArt id={g.id} variant="chibi" className="rc-figure" />
               <span className="rc-name">{g.name}</span>
               <Stars n={g.stars} />
             </button>
           ))}
         </div>
-        <GeneralDetail g={current} />
+        <GeneralDetail key={current.id} g={current} />
       </div>
     </section>
   );

@@ -1,0 +1,134 @@
+import { useId, type CSSProperties } from 'react';
+import { appearances, type Appearance } from '../../data/appearances';
+import { generalsById } from '../../data/generals';
+import type { WeaponType } from '../../engine/types';
+import { UnitFigure } from '../battle/UnitFigure';
+import { PHASE_COLORS } from '../theme';
+import { Bust, BustPropBack, BustPropFront, ChibiBody, ChibiWeapon } from './body';
+import { Face, Features, HairBack, HairFront, HeadBack, HeadFront, type Expression } from './head';
+
+export type ArtVariant = 'chibi' | 'portrait' | 'card';
+export type { Expression };
+
+interface Props {
+  id: string;
+  variant: ArtVariant;
+  expression?: Expression;
+  className?: string;
+  style?: CSSProperties;
+}
+
+function Chibi({ a, weapon, expression, uid }: { a: Appearance; weapon: WeaponType; expression: Expression; uid: string }) {
+  return (
+    <svg viewBox="0 0 100 130" className="general-art art-chibi">
+      <ellipse cx="50" cy="125" rx="26" ry="4.5" fill="rgba(0,0,0,0.4)" />
+      <g transform="translate(50 44) scale(0.62)">
+        <HeadBack a={a} />
+        <HairBack a={a} />
+      </g>
+      <ChibiBody a={a} />
+      <g transform="translate(50 44) scale(0.62)">
+        <Face a={a} />
+        <Features a={a} expression={expression} uid={uid} />
+        <HairFront a={a} />
+        <HeadFront a={a} />
+      </g>
+      <ChibiWeapon weapon={weapon} />
+    </svg>
+  );
+}
+
+function PortraitLayers({ a, weapon, expression, uid }: { a: Appearance; weapon: WeaponType; expression: Expression; uid: string }) {
+  return (
+    <g>
+      <g transform="translate(100 96) scale(1.2)">
+        <HeadBack a={a} />
+        <HairBack a={a} />
+      </g>
+      <BustPropBack weapon={weapon} a={a} />
+      <Bust a={a} />
+      <g transform="translate(100 96) scale(1.2)">
+        <Face a={a} />
+        <Features a={a} expression={expression} uid={uid} />
+        <HairFront a={a} />
+        <HeadFront a={a} />
+      </g>
+      <BustPropFront weapon={weapon} a={a} />
+    </g>
+  );
+}
+
+/**
+ * The single entry point for a general's image. Every screen uses this, so
+ * the generated art can later be swapped for real illustrations in one place.
+ */
+export function GeneralArt({ id, variant, expression = 'neutral', className, style }: Props) {
+  const rawId = useId();
+  const uid = `ga${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
+  const general = generalsById[id];
+  const a = appearances[id];
+  const phase = general?.phase ?? 'earth';
+  const weapon = general?.weapon ?? 'halberd';
+  const colors = PHASE_COLORS[phase];
+  const cls = `${className ?? ''}`;
+
+  if (!a) {
+    // No paper-doll config yet: fall back to the placeholder art.
+    if (variant === 'chibi') {
+      return (
+        <span className={cls} style={style}>
+          <UnitFigure phase={phase} weapon={weapon} side="player" />
+        </span>
+      );
+    }
+    const initials = (general?.name ?? '?')
+      .split(' ')
+      .map((w) => w[0])
+      .join('');
+    return (
+      <svg viewBox="0 0 200 220" className={`general-art art-${variant} ${cls}`} style={style}>
+        <rect width="200" height="220" rx={variant === 'card' ? 14 : 0} fill={colors.dark} />
+        <circle cx="100" cy="110" r="64" fill={colors.main} />
+        <text x="100" y="128" textAnchor="middle" fontSize="52" fill="#fff" fontFamily="Georgia, serif">
+          {initials}
+        </text>
+      </svg>
+    );
+  }
+
+  if (variant === 'chibi') {
+    return (
+      <span className={cls} style={style}>
+        <Chibi a={a} weapon={weapon} expression={expression} uid={uid} />
+      </span>
+    );
+  }
+
+  if (variant === 'portrait') {
+    return (
+      <svg viewBox="0 0 200 220" className={`general-art art-portrait ${cls}`} style={style}>
+        <PortraitLayers a={a} weapon={weapon} expression={expression} uid={uid} />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 200 220" className={`general-art art-card ${cls}`} style={style}>
+      <defs>
+        <radialGradient id={`${uid}-bg`} cx="50%" cy="35%" r="75%">
+          <stop offset="0" stopColor={colors.light} stopOpacity="0.9" />
+          <stop offset="0.45" stopColor={colors.main} />
+          <stop offset="1" stopColor={colors.dark} />
+        </radialGradient>
+        <clipPath id={`${uid}-card`}>
+          <rect x="0" y="0" width="200" height="220" rx="14" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${uid}-card)`}>
+        <rect width="200" height="220" fill={`url(#${uid}-bg)`} />
+        <PortraitLayers a={a} weapon={weapon} expression={expression} uid={uid} />
+      </g>
+      <rect x="2" y="2" width="196" height="216" rx="13" fill="none" stroke="#e8c26a" strokeWidth="4" />
+    </svg>
+  );
+}

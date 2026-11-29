@@ -7,6 +7,7 @@ import { PHASE_COLORS } from '../theme';
 import { lungePosition, slotPosition, type Point } from './layout';
 import { StatusIcon } from './StatusIcon';
 import { UnitFigure } from './UnitFigure';
+import { GeneralArt } from '../art/GeneralArt';
 
 const T = battleTiming;
 
@@ -353,7 +354,11 @@ export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestar
                 className="bf-figure"
                 style={{ animationName: hitCount ? (hitCount % 2 ? 'hit-a' : 'hit-b') : 'none' }}
               >
-                <UnitFigure phase={u.phase} weapon={u.weapon} side={u.side} />
+                {u.side === 'player' ? (
+                  <GeneralArt id={u.id} variant="chibi" expression={v.down ? 'sad' : 'neutral'} />
+                ) : (
+                  <UnitFigure phase={u.phase} weapon={u.weapon} side={u.side} />
+                )}
               </div>
               <div className="bf-name">{u.name}</div>
               {floats
@@ -407,12 +412,7 @@ export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestar
               disabled={v.down}
               onClick={() => requestStratagem(u.uid)}
             >
-              <span className="hud-portrait" style={{ background: `radial-gradient(circle at 40% 35%, ${color.light}, ${color.main} 55%, ${color.dark})` }}>
-                {u.name
-                  .split(' ')
-                  .map((w) => w[0])
-                  .join('')}
-              </span>
+              <GeneralArt id={u.id} variant="card" expression={v.down ? 'sad' : 'neutral'} className="hud-portrait" />
               <span className="hud-info">
                 <span className="hud-name">{u.name}</span>
                 <span className="bar bar-hp side-player">

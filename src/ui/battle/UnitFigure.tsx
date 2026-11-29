@@ -4,7 +4,7 @@ import { PHASE_COLORS } from '../theme';
 // Placeholder chibi figure built from simple shapes. Replaced by the
 // paper-doll GeneralArt component in steps 4–5.
 
-function Weapon({ type }: { type: WeaponType }) {
+export function Weapon({ type }: { type: WeaponType }) {
   switch (type) {
     case 'halberd':
       return (

@@ -38,6 +38,7 @@ export const strings = {
     stratagem: 'Stratagem',
     proposal: 'Proposes for Heartstead',
     storyOnly: 'Joins through the story, not the Banner',
+    expressions: { neutral: 'Neutral', happy: 'Happy', angry: 'Angry', sad: 'Sad' },
     stats: { hp: 'HP', attack: 'Attack', defense: 'Defense', speed: 'Speed', chargeRate: 'Stratagem charge' },
   },
   kingdomNames: {
