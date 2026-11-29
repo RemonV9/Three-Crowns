@@ -452,6 +452,15 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .gdx-row.is-chg dt { background: linear-gradient(#b8902a, #7a5a14); }
 .gdx-row.is-bt dt { background: linear-gradient(#c0682a, #8a4414); }
 .gdx-row.is-bond dt { background: linear-gradient(#d9608a, #9a2a5a); }
+.gdx-row.is-level dt { background: linear-gradient(#4a8ab8, #2a5a8a); }
+.gdx-row.is-weapon dt { background: linear-gradient(#6a6a7a, #3a3a4a); }
+.gdx-growth { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 2px; }
+.gdx-grow { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; color: #fff6e0; background: linear-gradient(#b02a2a, #6b1218); border: 2px solid #d9a93e; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+.gdx-grow:disabled { filter: grayscale(0.8) brightness(0.8); }
+.gdx-grow:active:not(:disabled) { transform: scale(0.96); }
+.gdx-grow strong { font-size: 14px; }
+.gdx-grow small { display: flex; align-items: center; gap: 3px; font-size: 12px; }
+.gdx-hint { margin: 2px 0 0; font-size: 12px; color: #8a3a14; }
 .gdx-bond-xp { font-size: 12px; color: #7a5a3a; }
 .gdx-note { margin: 4px 0; font-size: 13px; color: #8a3a14; }
 .gdx-block { margin-top: 8px; }

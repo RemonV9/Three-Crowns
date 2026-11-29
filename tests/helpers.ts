@@ -34,6 +34,7 @@ export function unit(overrides: Partial<Unit> = {}, side: Side = 'player'): Unit
     meter: 0,
     statuses: [],
     fed: false,
+    stratagemPower: 1,
     ...overrides,
   };
 }

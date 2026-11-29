@@ -29,6 +29,7 @@ describe('save files', () => {
     const old = JSON.stringify({ version: 0, savedAt: 5, state: { bannerSeals: 42, roster: { xu_lan: 0 } } });
     table[1] = (s) => s;
     table[2] = (s) => s;
+    table[3] = (s) => s;
     const result = deserialize(old, table);
     expect(result.ok && result.state.seals).toBe(42);
     expect(result.ok && result.migratedFrom).toBe(0);

@@ -3,6 +3,7 @@ import { gachaConfig, newGameConfig } from '../data/gachaConfig';
 import { bannerPool, generals } from '../data/generals';
 import { teamSpecs } from '../engine/progression';
 import { rewardBattleBond } from '../engine/bond';
+import { rewardBattleXp } from '../engine/growth';
 import { members } from '../engine/formation';
 import { strings } from '../data/strings';
 import type { Formation } from '../engine/formation';
@@ -56,7 +57,7 @@ export function App() {
   };
 
   const winSkirmish = () => {
-    setGame((g) => rewardBattleBond(addSeals(g, newGameConfig.skirmishReward), members(g.formation)));
+    setGame((g) => rewardBattleXp(rewardBattleBond(addSeals(g, newGameConfig.skirmishReward), members(g.formation)), members(g.formation)));
     return strings.battle.reward(newGameConfig.skirmishReward);
   };
 
@@ -123,7 +124,7 @@ export function App() {
           ),
         )
       ) : screen === 'generals' ? (
-        framed('generals', <GeneralsScreen game={game} />)
+        framed('generals', <GeneralsScreen game={game} onChange={setGame} />)
       ) : screen === 'formation' ? (
         framed(
           'formation',

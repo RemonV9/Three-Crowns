@@ -1,12 +1,14 @@
 import { getGeneral, toUnitSpec } from '../data/generals';
 import { bondLevel, bondOf, bondStatMultiplier } from './bond';
 import { cityBuffs } from './city';
+import { growthOf, levelMultiplier, skillMultiplier, weaponMultiplier } from './growth';
 import type { GameState } from './state';
 import type { Row, Stats, UnitSpec } from './types';
 
 /**
- * A general's stats with everything applied: Breakthrough, Bond
- * (HP/Attack/Defense) and blueprint buildings (Attack/HP).
+ * A general's stats with everything applied: level and Breakthrough,
+ * Bond (HP/Attack/Defense), blueprint buildings (Attack/HP), Forge weapon
+ * (Attack) and Stratagem level (Stratagem power).
  */
 export function unitSpecFor(state: GameState, id: string, row: Row, slot: number): UnitSpec {
   const g = getGeneral(id);
@@ -14,13 +16,16 @@ export function unitSpecFor(state: GameState, id: string, row: Row, slot: number
   const bond = bondStatMultiplier(bondLevel(bondOf(state, id).xp));
   const buffs = cityBuffs(state.city);
   const building = 1 + (buffs.weapon[g.weapon] ?? 0) + (buffs.phase[g.phase] ?? 0);
+  const growth = growthOf(state, id);
+  const level = levelMultiplier(growth.level);
   const s = spec.stats;
   spec.stats = {
     ...s,
-    hp: Math.round(s.hp * bond * building),
-    attack: Math.round(s.attack * bond * building),
-    defense: Math.round(s.defense * bond),
+    hp: Math.round(s.hp * level * bond * building),
+    attack: Math.round(s.attack * level * bond * building * weaponMultiplier(growth.weapon)),
+    defense: Math.round(s.defense * level * bond),
   };
+  spec.stratagemPower = skillMultiplier(growth.skill);
   return spec;
 }
 

@@ -6,13 +6,15 @@ import { newCity, type Building, type City } from '../engine/city';
 import { buildings as buildingDefs, cityConfig, type BuildingId, type ResourceId } from '../data/buildings';
 import { gifts as giftDefs, type GiftId } from '../data/bond';
 import type { BondState } from '../engine/bond';
+import { maxLevel, type Growth } from '../engine/growth';
+import { growthConfig } from '../data/progression';
 
 /**
  * Versioned save file. When the shape of GameState changes, bump
  * SAVE_VERSION and add a migration from the previous version, so older
  * saves keep working.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveFile {
   version: number;
@@ -27,6 +29,8 @@ export const migrations: Migrations = {
   1: (s) => ({ ...s, city: newCity() }),
   // v3 added Bond and gifts; the Marketplace became a blueprint building.
   2: (s) => ({ ...s, bond: {}, gifts: {} }),
+  // v4 added levels, Forge weapons and Stratagem levels.
+  3: (s) => ({ ...s, growth: {} }),
 };
 
 export type LoadResult =
@@ -107,6 +111,21 @@ function sanitizeGifts(raw: unknown): Partial<Record<GiftId, number>> {
   return out;
 }
 
+function sanitizeGrowth(raw: unknown, roster: Record<string, number>): Record<string, Growth> {
+  const out: Record<string, Growth> = {};
+  if (!isObj(raw)) return out;
+  for (const [id, g] of Object.entries(raw)) {
+    if (!(id in roster) || !isObj(g)) continue;
+    out[id] = {
+      level: clampInt(g.level, 1, maxLevel(roster[id]!), 1),
+      xp: clampInt(g.xp, 0, 1e9, 0),
+      weapon: clampInt(g.weapon, 0, growthConfig.maxWeaponTier, 0),
+      skill: clampInt(g.skill, 1, growthConfig.maxSkillLevel, 1),
+    };
+  }
+  return out;
+}
+
 /** Repairs anything out of range instead of rejecting the whole save. */
 export function sanitizeState(raw: Record<string, unknown>): GameState {
   const roster: Record<string, number> = {};
@@ -123,6 +142,7 @@ export function sanitizeState(raw: Record<string, unknown>): GameState {
     city: sanitizeCity(raw.city),
     bond: sanitizeBond(raw.bond),
     gifts: sanitizeGifts(raw.gifts),
+    growth: sanitizeGrowth(raw.growth, roster),
   };
 }
 

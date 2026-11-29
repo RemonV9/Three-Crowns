@@ -6,6 +6,7 @@ import { collect, finishWork, newCity, type City } from './city';
 import type { ProductId } from '../data/buildings';
 import { giftOrder, type GiftId } from '../data/bond';
 import type { BondState } from './bond';
+import type { Growth } from './growth';
 import { blueprintBuildingOf } from '../data/buildings';
 import { applyBlueprint } from './city';
 import { getGeneral } from '../data/generals';
@@ -23,6 +24,8 @@ export interface GameState {
   bond: Record<string, BondState>;
   /** Gift inventory. */
   gifts: Partial<Record<GiftId, number>>;
+  /** Level, weapon tier and Stratagem level per general. */
+  growth: Record<string, Growth>;
 }
 
 export function newGame(): GameState {
@@ -30,7 +33,7 @@ export function newGame(): GameState {
   for (const id of newGameConfig.roster) roster[id] = 0;
   let formation = emptyFormation();
   if (newGameConfig.roster[0]) formation = place(formation, newGameConfig.roster[0], { row: 'front', slot: 1 });
-  return { seals: newGameConfig.seals, pity: 0, roster, formation, city: newCity(), bond: {}, gifts: {} };
+  return { seals: newGameConfig.seals, pity: 0, roster, formation, city: newCity(), bond: {}, gifts: {}, growth: {} };
 }
 
 export function addSeals(state: GameState, amount: number): GameState {

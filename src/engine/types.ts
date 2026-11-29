@@ -98,6 +98,8 @@ export interface UnitSpec {
   slot: number;
   /** Id of an active Sworn Oath this unit belongs to in this battle. */
   oath?: string;
+  /** Multiplier on her Stratagem's damage, heal and shield (Stratagem level). */
+  stratagemPower?: number;
 }
 
 export interface Unit {
@@ -112,6 +114,7 @@ export interface Unit {
   row: Row;
   slot: number;
   oath?: string;
+  stratagemPower: number;
   hp: number;
   maxHp: number;
   meter: number;

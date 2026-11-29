@@ -37,6 +37,7 @@ function createUnit(spec: UnitSpec, side: Side, index: number): Unit {
     row: spec.row,
     slot: spec.slot,
     oath: spec.oath,
+    stratagemPower: spec.stratagemPower ?? 1,
     hp: spec.stats.hp,
     maxHp: spec.stats.hp,
     meter: 0,
@@ -235,10 +236,10 @@ export class Battle {
       if (t.hp <= 0) continue;
       switch (action.kind) {
         case 'damage':
-          this.dealDamage(caster, t, this.damageMultiplier(caster, action), events);
+          this.dealDamage(caster, t, this.damageMultiplier(caster, action) * caster.stratagemPower, events);
           break;
         case 'heal': {
-          let ratio = action.ratio;
+          let ratio = action.ratio * caster.stratagemPower;
           if (action.bonusPerOathSibling && caster.oath) {
             const siblings = this.side(caster.side).filter((u) => u !== caster && u.hp > 0 && u.oath === caster.oath);
             ratio += action.bonusPerOathSibling * siblings.length;
@@ -249,7 +250,7 @@ export class Battle {
           break;
         }
         case 'shield': {
-          const amount = Math.round(caster.maxHp * action.ratio);
+          const amount = Math.round(caster.maxHp * action.ratio * caster.stratagemPower);
           applyStatus(t, { type: 'shielded', turns: action.turns, amount });
           events.push({ type: 'shield', source: caster.uid, target: t.uid, amount });
           break;
