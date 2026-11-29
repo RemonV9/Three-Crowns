@@ -2,7 +2,7 @@ import { strings } from '../../data/strings';
 import type { NavScreenId } from '../screens';
 
 // Empty screen used until each feature is built.
-export function PlaceholderScreen({ screen }: { screen: NavScreenId }) {
+export function PlaceholderScreen({ screen, text: override }: { screen: NavScreenId; text?: string }) {
   const text = strings.screens[screen];
   return (
     <section className="placeholder-screen">
@@ -10,7 +10,7 @@ export function PlaceholderScreen({ screen }: { screen: NavScreenId }) {
         <h2>{text.title}</h2>
       </header>
       <div className="panel">
-        <p>{text.placeholder}</p>
+        <p>{override ?? text.placeholder}</p>
       </div>
     </section>
   );

@@ -27,9 +27,41 @@ describe('save files', () => {
     // Pretend version 0 stored seals as "bannerSeals".
     const table: Migrations = { 0: (s) => ({ ...s, seals: s.bannerSeals }) };
     const old = JSON.stringify({ version: 0, savedAt: 5, state: { bannerSeals: 42, roster: { xu_lan: 0 } } });
+    table[1] = (s) => s;
     const result = deserialize(old, table);
     expect(result.ok && result.state.seals).toBe(42);
     expect(result.ok && result.migratedFrom).toBe(0);
+  });
+
+  it('migrates a real version-1 save (before Heartstead)', () => {
+    const v1 = JSON.stringify({ version: 1, savedAt: 1, state: { seals: 5, pity: 3, roster: { xu_lan: 0 }, formation: {} } });
+    const result = deserialize(v1);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.migratedFrom).toBe(1);
+      expect(result.state.seals).toBe(5);
+      expect(result.state.city.buildings).toEqual([]);
+    }
+  });
+
+  it('repairs a damaged city', () => {
+    const s = sanitizeState({
+      roster: {},
+      city: {
+        resources: { rice: -3, timber: 'x', iron: 10 },
+        buildings: [
+          { uid: 'b1', type: 'forge', x: 1, y: 1, level: 99, since: 5, stored: 2 },
+          { uid: 'b2', type: 'castle', x: 2, y: 1, level: 1 },
+          { uid: 'b3', type: 'lumberMill', x: 1, y: 1, level: 1 },
+        ],
+        unlocked: ['marketplace', 'moon'],
+      },
+    });
+    expect(s.city.resources.rice).toBe(0);
+    expect(s.city.resources.iron).toBe(10);
+    expect(s.city.buildings.map((b) => [b.type, b.level])).toEqual([['forge', 10]]);
+    expect(s.city.unlocked).toEqual(['marketplace']);
+    expect(s.city.nextUid).toBe(2);
   });
 
   it('rejects an old save with no migration path', () => {

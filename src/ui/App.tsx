@@ -4,7 +4,8 @@ import { bannerPool, formationToSpecs, generals } from '../data/generals';
 import { strings } from '../data/strings';
 import type { Formation } from '../engine/formation';
 import { createRng } from '../engine/rng';
-import { addSeals, newGame, raiseBanner, withFormation, type GameState } from '../engine/state';
+import { addSeals, newGame, raiseBanner, tick, withFormation, type GameState } from '../engine/state';
+import { battleUnlocked } from '../engine/city';
 import type { NavScreenId, ScreenId } from './screens';
 import { NavBar } from './components/NavBar';
 import { TitleScreen } from './screens/TitleScreen';
@@ -14,6 +15,7 @@ import { BattleScreen } from './battle/BattleScreen';
 import { GeneralsScreen } from './screens/GeneralsScreen';
 import { FormationScreen } from './screens/FormationScreen';
 import { BannerScreen } from './banner/BannerScreen';
+import { HeartsteadScreen } from './city/HeartsteadScreen';
 import { deleteSave, loadGame, localStorageAdapter, saveGame } from '../save/storage';
 
 const storage = localStorageAdapter();
@@ -26,6 +28,12 @@ export function App() {
   const [game, setGame] = useState<GameState>(() => (initialLoad.ok ? initialLoad.state : newGame()));
   const [hasSave, setHasSave] = useState(initialLoad.ok);
   const started = useRef(false);
+
+  // Finish construction in real time.
+  useEffect(() => {
+    const timer = setInterval(() => setGame((g) => tick(g, Date.now())), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Autosave every change once a game is running.
   useEffect(() => {
@@ -75,8 +83,14 @@ export function App() {
   return (
     <div className="app">
       <main className="screen-area">
-        {screen === 'battle' ? (
-          <BattleScreen team={formationToSpecs(game.formation, game.roster)} onVictory={winSkirmish} />
+        {screen === 'heartstead' ? (
+          <HeartsteadScreen game={game} onChange={setGame} />
+        ) : screen === 'battle' ? (
+          battleUnlocked(game.city) ? (
+            <BattleScreen team={formationToSpecs(game.formation, game.roster)} gold={game.city.resources.gold} onVictory={winSkirmish} />
+          ) : (
+            <PlaceholderScreen screen="battle" text={strings.city.battleLocked} />
+          )
         ) : screen === 'generals' ? (
           <GeneralsScreen roster={game.roster} />
         ) : screen === 'formation' ? (

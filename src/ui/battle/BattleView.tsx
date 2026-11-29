@@ -63,6 +63,7 @@ interface Props {
   player: UnitSpec[];
   enemy: UnitSpec[];
   seed: number;
+  gold?: number;
   prefs: BattlePrefs;
   onPrefsChange: (prefs: BattlePrefs) => void;
   onRestart: () => void;
@@ -71,8 +72,8 @@ interface Props {
   onFinish?: (outcome: Exclude<Outcome, 'ongoing'>) => string | null;
 }
 
-export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestart, onExit, onFinish }: Props) {
-  const [battle] = useState(() => new Battle(player, enemy, { seed, auto: prefs.auto }));
+export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange, onRestart, onExit, onFinish }: Props) {
+  const [battle] = useState(() => new Battle(player, enemy, { seed, auto: prefs.auto, gold }));
   const [view, setView] = useState(() => snapshot(battle));
   const [round, setRound] = useState(0);
   const [active, setActive] = useState<string | null>(null);

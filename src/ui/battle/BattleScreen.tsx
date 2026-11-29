@@ -14,7 +14,14 @@ function loadPrefs(): BattlePrefs {
 }
 
 /** Battle tab: a lobby with a test skirmish until missions arrive in step 10. */
-export function BattleScreen({ team, onVictory }: { team: UnitSpec[]; onVictory: () => string | null }) {
+interface Props {
+  team: UnitSpec[];
+  /** Gold in the treasury, for Stratagems that scale with it. */
+  gold: number;
+  onVictory: () => string | null;
+}
+
+export function BattleScreen({ team, gold, onVictory }: Props) {
   const [battleId, setBattleId] = useState<number | null>(null);
   const [prefs, setPrefs] = useState(loadPrefs);
   const t = strings.battle;
@@ -47,6 +54,7 @@ export function BattleScreen({ team, onVictory }: { team: UnitSpec[]; onVictory:
           player={team}
           enemy={sampleEnemyTeam}
           seed={battleId % 2_147_483_647}
+          gold={gold}
           prefs={prefs}
           onPrefsChange={updatePrefs}
           onRestart={() => setBattleId(Date.now())}

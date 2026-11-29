@@ -2,13 +2,15 @@ import { gachaConfig } from '../data/gachaConfig';
 import { generalsById } from '../data/generals';
 import { sanitizeFormation } from '../engine/formation';
 import type { GameState } from '../engine/state';
+import { newCity, type Building, type City } from '../engine/city';
+import { buildings as buildingDefs, cityConfig, type BuildingId, type ResourceId } from '../data/buildings';
 
 /**
  * Versioned save file. When the shape of GameState changes, bump
  * SAVE_VERSION and add a migration from the previous version, so older
  * saves keep working.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveFile {
   version: number;
@@ -18,7 +20,10 @@ export interface SaveFile {
 
 /** Migrations: migrations[n] turns a version-n save's state into version n+1. */
 export type Migrations = Record<number, (state: Record<string, unknown>) => Record<string, unknown>>;
-export const migrations: Migrations = {};
+export const migrations: Migrations = {
+  // v2 added Heartstead.
+  1: (s) => ({ ...s, city: newCity() }),
+};
 
 export type LoadResult =
   | { ok: true; state: GameState; savedAt: number; migratedFrom?: number }
@@ -33,6 +38,49 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const clampInt = (v: unknown, min: number, max: number, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : fallback;
 
+const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+
+function sanitizeCity(raw: unknown): City {
+  const fresh = newCity();
+  if (!isObj(raw)) return fresh;
+  const resources = { ...fresh.resources };
+  if (isObj(raw.resources)) {
+    for (const k of Object.keys(resources) as ResourceId[]) resources[k] = Math.max(0, num(raw.resources[k], resources[k]));
+  }
+  const list: Building[] = [];
+  const taken = new Set<string>();
+  if (Array.isArray(raw.buildings)) {
+    for (const b of raw.buildings) {
+      if (!isObj(b) || typeof b.type !== 'string' || !(b.type in buildingDefs)) continue;
+      const type = b.type as BuildingId;
+      const x = clampInt(b.x, 0, cityConfig.gridCols - 1, -1);
+      const y = clampInt(b.y, 0, cityConfig.gridRows - 1, -1);
+      if (x < 0 || y < 0 || taken.has(`${x},${y}`)) continue;
+      taken.add(`${x},${y}`);
+      const level = clampInt(b.level, 0, buildingDefs[type].maxLevel, 0);
+      const work =
+        isObj(b.work) && typeof b.work.endsAt === 'number'
+          ? { toLevel: clampInt(b.work.toLevel, 1, buildingDefs[type].maxLevel, level + 1), endsAt: b.work.endsAt }
+          : undefined;
+      list.push({
+        uid: typeof b.uid === 'string' ? b.uid : `b${list.length + 1}`,
+        type,
+        x,
+        y,
+        level: level === 0 && !work ? 1 : level,
+        since: num(b.since),
+        stored: Math.max(0, num(b.stored)),
+        ...(work ? { work } : {}),
+      });
+    }
+  }
+  const unlocked = Array.isArray(raw.unlocked)
+    ? (raw.unlocked.filter((t) => typeof t === 'string' && t in buildingDefs) as BuildingId[])
+    : [];
+  const maxUid = list.reduce((m, b) => Math.max(m, Number(b.uid.slice(1)) || 0), 0);
+  return { buildings: list, resources, unlocked, nextUid: Math.max(num(raw.nextUid, 1), maxUid + 1) };
+}
+
 /** Repairs anything out of range instead of rejecting the whole save. */
 export function sanitizeState(raw: Record<string, unknown>): GameState {
   const roster: Record<string, number> = {};
@@ -46,6 +94,7 @@ export function sanitizeState(raw: Record<string, unknown>): GameState {
     pity: clampInt(raw.pity, 0, gachaConfig.pity - 1, 0),
     roster,
     formation: sanitizeFormation(raw.formation, new Set(Object.keys(roster))),
+    city: sanitizeCity(raw.city),
   };
 }
 
