@@ -3,50 +3,48 @@ import { getGeneral } from '../../data/generals';
 import { strings } from '../../data/strings';
 import type { PullOutcome } from '../../engine/gacha';
 import { GeneralArt } from '../art/GeneralArt';
+import { PhaseIcon } from '../art/CardParts';
 import { PHASE_COLORS } from '../theme';
 
 const t = strings.banner;
 const SUMMON_MS = 1300;
 const RARITY_GLOW: Record<3 | 4 | 5, string> = { 3: '#6fb4ff', 4: '#c27bff', 5: '#ffd45a' };
 
-function outcomeLabel(o: PullOutcome) {
+function Ribbon({ o }: { o: PullOutcome }) {
   switch (o.type) {
     case 'new':
-      return <span className="rv-label is-new">{t.isNew}</span>;
+      return <span className="rv-ribbon is-new">{t.isNew}</span>;
     case 'breakthrough':
-      return <span className="rv-label is-bt">{t.breakthrough(o.level)}</span>;
+      return <span className="rv-ribbon is-bt">{t.breakthrough(o.level)}</span>;
     case 'refund':
-      return <span className="rv-label">{t.refund(o.seals)}</span>;
+      return <span className="rv-ribbon">{t.refund(o.seals)}</span>;
   }
 }
 
-function Particles({ color, count }: { color: string; count: number }) {
+function Petals({ count, color }: { count: number; color: string }) {
   return (
-    <div className="rv-particles" aria-hidden>
-      {Array.from({ length: count }, (_, i) => {
-        const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.2;
-        const dist = 140 + ((i * 37) % 120);
-        return (
-          <span
-            key={i}
-            style={
-              {
-                background: color,
-                '--dx': `${Math.cos(angle) * dist}px`,
-                '--dy': `${Math.sin(angle) * dist}px`,
-                animationDelay: `${(i % 5) * 30}ms`,
-              } as CSSProperties
-            }
-          />
-        );
-      })}
+    <div className="rv-petals" aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          style={
+            {
+              left: `${(i * 37) % 100}%`,
+              background: color,
+              animationDelay: `${(i * 0.23) % 3}s`,
+              animationDuration: `${3 + ((i * 7) % 5) * 0.4}s`,
+            } as CSSProperties
+          }
+        />
+      ))}
     </div>
   );
 }
 
 /**
- * Pull reveal: a short summon, then each general in turn with a flash in her
- * Phase colour (extra effect for ★5). Tap to advance, Skip jumps to the summary.
+ * Pull reveal: a short summon, then each general on a decorated stage with her
+ * chibi, a rarity banner and her introduction. Tap to advance; Skip jumps to
+ * the summary of all cards.
  */
 export function PullReveal({ outcomes, onClose }: { outcomes: PullOutcome[]; onClose: () => void }) {
   const [stage, setStage] = useState<'summon' | 'card' | 'summary'>('summon');
@@ -79,7 +77,7 @@ export function PullReveal({ outcomes, onClose }: { outcomes: PullOutcome[]; onC
   const colors = PHASE_COLORS[g.phase];
 
   return (
-    <div className="pull-reveal" onClick={advance} role="dialog" aria-modal>
+    <div className={`pull-reveal stage-${stage}`} onClick={advance} role="dialog" aria-modal>
       {stage !== 'summary' && (
         <button type="button" className="btn-small rv-skip" onClick={skip}>
           {t.skip}
@@ -100,26 +98,25 @@ export function PullReveal({ outcomes, onClose }: { outcomes: PullOutcome[]; onC
       {stage === 'card' && (
         <div
           key={index}
-          className={`rv-card-stage stars-${current.stars}`}
+          className={`rv-stage stars-${current.stars}`}
           style={{ '--phase': colors.main, '--phase-light': colors.light } as CSSProperties}
         >
+          <Petals count={current.stars === 5 ? 26 : 14} color={current.stars === 5 ? '#ffd1dc' : colors.light} />
           <div className="rv-flash" />
           {current.stars === 5 && <div className="rv-rays" />}
-          <Particles color={current.stars === 5 ? '#ffd45a' : colors.light} count={current.stars === 5 ? 28 : 14} />
+          <Ribbon o={current} />
+          <div className="rv-chibi">
+            <GeneralArt id={g.id} variant="chibi" expression="happy" />
+          </div>
           <div className="rv-card">
             <GeneralArt id={g.id} variant="card" expression={current.stars === 5 ? 'happy' : 'neutral'} />
           </div>
-          <div className="rv-info">
-            <div className="rv-stars">
-              {Array.from({ length: current.stars }, (_, i) => (
-                <span key={i} style={{ animationDelay: `${350 + i * 110}ms` }}>
-                  ★
-                </span>
-              ))}
-            </div>
-            <h3>{g.name}</h3>
-            <p className="rv-title">{g.title}</p>
-            {outcomeLabel(current)}
+          <div className={`rv-rarity rarity-${current.stars}`}>{t.rarity[current.stars]}</div>
+          <div className="rv-dialog">
+            <span className="rv-dialog-name">
+              <PhaseIcon phase={g.phase} size={20} /> {g.name}
+            </span>
+            <p>{g.intro}</p>
           </div>
           <p className="rv-hint">
             {outcomes.length > 1 ? `${index + 1}/${outcomes.length} · ` : ''}
@@ -129,19 +126,15 @@ export function PullReveal({ outcomes, onClose }: { outcomes: PullOutcome[]; onC
       )}
 
       {stage === 'summary' && (
-        <div className="rv-summary">
+        <div className="rv-summary" onClick={(e) => e.stopPropagation()}>
           <div className="rv-grid">
-            {outcomes.map((o, i) => {
-              const sg = getGeneral(o.id);
-              return (
-                <div key={i} className={`rv-mini stars-${o.stars}`} style={{ animationDelay: `${i * 50}ms` }}>
-                  <GeneralArt id={sg.id} variant="card" />
-                  <span className="rv-mini-stars">{'★'.repeat(o.stars)}</span>
-                  <span className="rv-mini-name">{sg.name}</span>
-                  {outcomeLabel(o)}
-                </div>
-              );
-            })}
+            {outcomes.map((o, i) => (
+              <div key={i} className={`rv-mini stars-${o.stars}`} style={{ animationDelay: `${i * 60}ms` }}>
+                <GeneralArt id={o.id} variant="card" />
+                <span className="rv-stand" />
+                <Ribbon o={o} />
+              </div>
+            ))}
           </div>
           <button type="button" className="btn-seal" onClick={onClose}>
             {t.done}

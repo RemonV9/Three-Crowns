@@ -108,6 +108,12 @@ export const strings = {
     isNew: 'New!',
     breakthrough: (n: number) => `Breakthrough ${n}/5`,
     refund: (n: number) => `Max Breakthrough · +${n} Seal`,
+    standardName: 'Banner of the Three Crowns',
+    standardTag: 'Standard',
+    info: 'Rates',
+    closeInfo: 'Close',
+    rarity: { 3: 'Recruited!', 4: 'Rare!', 5: 'Legendary!' } as Record<3 | 4 | 5, string>,
+    ratesShort: (r5: number, r4: number, r3: number) => `★5 ${r5}% · ★4 ${r4}% · ★3 ${r3}%`,
   },
   roster: {
     stratagem: 'Stratagem',
