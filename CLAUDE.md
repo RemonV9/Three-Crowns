@@ -76,6 +76,7 @@ Alle art wordt **in code gegenereerd** met SVG (personages, iconen, achtergronde
 - Normale aanvallen gaan **automatisch**
 - **Krijgslist** (EX skill): elke generaal heeft een meter (0–100) die vult door aan te vallen en geraakt te worden. Als die vol is kan de speler hem **handmatig** activeren (tik op het portret). Met auto-modus aan activeert hij zelf.
 - Snelheidsknoppen: **1×, 2×, 3×** plus **auto**. Een gevecht duurt bij 1× ongeveer 30–90 seconden.
+- **Tempo (na playtest stap 3):** het tempo van één golf is goed zoals het nu is (ca. 1 minuut bij 1×, ca. 10 rondes). Bij missies met **meerdere golven** moet elke golf korter zijn, zodat de hele missie niet te lang duurt: geef vijanden in die golven **minder HP** (een vermenigvuldiger per aantal golven in de config, bijv. 2 golven ×0,7 en 3 golven ×0,55; bijstellen na playtests).
 
 ### Stats
 `HP`, `Aanval`, `Verdediging`, `Snelheid`, `Krijgslist-laadsnelheid`
