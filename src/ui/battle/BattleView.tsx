@@ -67,9 +67,11 @@ interface Props {
   onPrefsChange: (prefs: BattlePrefs) => void;
   onRestart: () => void;
   onExit: () => void;
+  /** Called once when the battle ends. Returns a reward line to show, if any. */
+  onFinish?: (outcome: Exclude<Outcome, 'ongoing'>) => string | null;
 }
 
-export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestart, onExit }: Props) {
+export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestart, onExit, onFinish }: Props) {
   const [battle] = useState(() => new Battle(player, enemy, { seed, auto: prefs.auto }));
   const [view, setView] = useState(() => snapshot(battle));
   const [round, setRound] = useState(0);
@@ -81,7 +83,9 @@ export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestar
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null);
   const [shake, setShake] = useState(0);
   const [startBanner, setStartBanner] = useState(true);
-  const [result, setResult] = useState<{ outcome: Exclude<Outcome, 'ongoing'>; seconds: number } | null>(null);
+  const [result, setResult] = useState<{ outcome: Exclude<Outcome, 'ongoing'>; seconds: number; reward: string | null } | null>(null);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
   const [queued, setQueued] = useState<string[]>([]);
 
   const speedRef = useRef(prefs.speed);
@@ -263,9 +267,11 @@ export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestar
           setView(snapshot(battle));
         }
         setActive(null);
+        const outcome = battle.outcome as Exclude<Outcome, 'ongoing'>;
         setResult({
-          outcome: battle.outcome as Exclude<Outcome, 'ongoing'>,
+          outcome,
           seconds: Math.round((performance.now() - started) / 1000),
+          reward: onFinishRef.current?.(outcome) ?? null,
         });
       } catch (err) {
         if (err !== CANCELLED) throw err;
@@ -385,6 +391,7 @@ export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestar
           <div className={`bf-result is-${result.outcome}`}>
             <h2>{result.outcome === 'victory' ? strings.battle.victory : strings.battle.defeat}</h2>
             <p>{strings.battle.stats(Math.min(battle.round, battle.config.maxRounds), result.seconds)}</p>
+            {result.reward && <p className="bf-reward">{result.reward}</p>}
             <div className="bf-result-buttons">
               <button type="button" className="btn-seal" onClick={onRestart}>
                 {strings.battle.fightAgain}

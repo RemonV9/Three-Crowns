@@ -116,6 +116,21 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 }
 .btn-seal:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a0c0c; }
 
+/* Small secondary button */
+.btn-small {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--gold-dim);
+  border-radius: 6px;
+  color: var(--text-dim);
+  font-size: 14px;
+  transition: transform 80ms, background 120ms, color 120ms;
+}
+.btn-small:active { transform: scale(0.94); }
+.btn-small.is-on { background: var(--lacquer); border-color: var(--gold); color: var(--parchment); }
+
 /* Generic screen pieces */
 .scroll-header {
   margin-bottom: 16px;
@@ -183,6 +198,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   transition: transform 90ms, border-color 120ms, box-shadow 120ms;
 }
 .roster-card:active { transform: scale(0.95); }
+.roster-card.is-locked .rc-figure { filter: brightness(0.25) saturate(0); }
+.roster-card.is-locked .rc-name { color: var(--text-dim); }
+.gd-bt { color: #e6c8ff !important; }
 .roster-card.is-selected { border-color: var(--gold); box-shadow: 0 0 12px rgba(232, 194, 106, 0.45); border-bottom-color: var(--phase); }
 .rc-figure { display: block; width: 58px; }
 .rc-name { font-size: 13px; white-space: nowrap; }

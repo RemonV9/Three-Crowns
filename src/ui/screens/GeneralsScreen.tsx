@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { generals, type General } from '../../data/generals';
 import { strings } from '../../data/strings';
+import { progressionConfig } from '../../data/gachaConfig';
 import type { Stats } from '../../engine/types';
 import { appearances } from '../../data/appearances';
 import { GeneralArt, type Expression } from '../art/GeneralArt';
@@ -14,7 +15,7 @@ function Stars({ n }: { n: number }) {
 
 const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'angry', 'sad'];
 
-function GeneralDetail({ g }: { g: General }) {
+function GeneralDetail({ g, breakthrough }: { g: General; breakthrough: number | undefined }) {
   const t = strings.roster;
   const [expression, setExpression] = useState<Expression>('neutral');
   const hasArt = !!appearances[g.id];
@@ -52,13 +53,23 @@ function GeneralDetail({ g }: { g: General }) {
             <span className="tag">{strings.weaponNames[g.weapon]}</span>
           </div>
           {!g.inGacha && <p className="gd-note">{t.storyOnly}</p>}
+          {g.inGacha && breakthrough === undefined && <p className="gd-note">{t.notRecruited}</p>}
+          {breakthrough !== undefined && breakthrough > 0 && (
+            <p className="gd-note gd-bt">{t.breakthrough(breakthrough)}</p>
+          )}
         </div>
       </div>
       <dl className="gd-stats">
         {STAT_KEYS.map((k) => (
           <div key={k}>
             <dt>{t.stats[k]}</dt>
-            <dd>{k === 'chargeRate' ? `×${g.stats[k]}` : g.stats[k]}</dd>
+            <dd>
+              {k === 'chargeRate'
+                ? `×${g.stats[k]}`
+                : k === 'speed'
+                  ? g.stats[k]
+                  : Math.round(g.stats[k] * (1 + (breakthrough ?? 0) * progressionConfig.breakthroughStatBonus))}
+            </dd>
           </div>
         ))}
       </dl>
@@ -81,7 +92,7 @@ function GeneralDetail({ g }: { g: General }) {
   );
 }
 
-export function GeneralsScreen() {
+export function GeneralsScreen({ roster }: { roster: Readonly<Record<string, number>> }) {
   const [selected, setSelected] = useState(generals[0]!.id);
   const current = generals.find((g) => g.id === selected) ?? generals[0]!;
 
@@ -96,7 +107,7 @@ export function GeneralsScreen() {
             <button
               key={g.id}
               type="button"
-              className={`roster-card${g.id === selected ? ' is-selected' : ''}`}
+              className={`roster-card${g.id === selected ? ' is-selected' : ''}${g.id in roster ? '' : ' is-locked'}`}
               style={{ '--phase': PHASE_COLORS[g.phase].main } as CSSProperties}
               onClick={() => setSelected(g.id)}
             >
@@ -106,7 +117,7 @@ export function GeneralsScreen() {
             </button>
           ))}
         </div>
-        <GeneralDetail key={current.id} g={current} />
+        <GeneralDetail key={current.id} g={current} breakthrough={roster[current.id]} />
       </div>
     </section>
   );

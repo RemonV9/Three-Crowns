@@ -14,7 +14,7 @@ function loadPrefs(): BattlePrefs {
 }
 
 /** Battle tab: a lobby with a test skirmish until missions arrive in step 10. */
-export function BattleScreen({ team }: { team: UnitSpec[] }) {
+export function BattleScreen({ team, onVictory }: { team: UnitSpec[]; onVictory: () => string | null }) {
   const [battleId, setBattleId] = useState<number | null>(null);
   const [prefs, setPrefs] = useState(loadPrefs);
   const t = strings.battle;
@@ -51,6 +51,7 @@ export function BattleScreen({ team }: { team: UnitSpec[] }) {
           onPrefsChange={updatePrefs}
           onRestart={() => setBattleId(Date.now())}
           onExit={() => setBattleId(null)}
+          onFinish={(outcome) => (outcome === 'victory' ? onVictory() : null)}
         />
       )}
     </section>

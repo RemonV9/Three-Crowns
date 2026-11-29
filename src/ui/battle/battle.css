@@ -30,19 +30,6 @@
 .battle-round { color: var(--gold); letter-spacing: 0.08em; font-size: 16px; }
 .battle-controls { display: flex; gap: 6px; }
 
-.btn-small {
-  min-width: 44px;
-  min-height: 32px;
-  padding: 4px 10px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--gold-dim);
-  border-radius: 6px;
-  color: var(--text-dim);
-  font-size: 14px;
-  transition: transform 80ms, background 120ms, color 120ms;
-}
-.btn-small:active { transform: scale(0.94); }
-.btn-small.is-on { background: var(--lacquer); border-color: var(--gold); color: var(--parchment); }
 .btn-auto.is-on { box-shadow: 0 0 10px rgba(232, 194, 106, 0.5); }
 
 /* ---------- Battlefield ---------- */
@@ -169,6 +156,7 @@
 .bf-result h2 { margin: 0; font-size: clamp(40px, 12vh, 90px); letter-spacing: 0.1em; color: var(--gold); text-shadow: 0 4px 0 var(--lacquer); }
 .bf-result.is-defeat h2 { color: #c9c2d0; text-shadow: 0 4px 0 #2a1a2a; }
 .bf-result p { margin: 0 0 12px; color: var(--text-dim); }
+.bf-reward { color: var(--gold) !important; font-size: 18px; letter-spacing: 0.05em; animation: fade-in 400ms ease-out 200ms both; }
 .bf-result-buttons { display: flex; gap: 12px; align-items: center; }
 
 /* ---------- HUD (player cards) ---------- */

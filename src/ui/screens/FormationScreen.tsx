@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { availableGenerals, getGeneral } from '../../data/generals';
+import { getGeneral, type General } from '../../data/generals';
 import { strings } from '../../data/strings';
 import {
   autoPlace,
@@ -26,6 +26,8 @@ const same = (a: SlotRef | null, b: SlotRef) => !!a && a.row === b.row && a.slot
 
 interface Props {
   formation: Formation;
+  /** Generals the player owns, in roster order. */
+  owned: General[];
   onChange: (f: Formation) => void;
 }
 
@@ -52,7 +54,7 @@ function Connector({ link, row, index }: { link: FeedLink | undefined; row: Row;
   );
 }
 
-export function FormationScreen({ formation, onChange }: Props) {
+export function FormationScreen({ formation, owned, onChange }: Props) {
   const [selected, setSelected] = useState<SlotRef | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const links = feedLinks(formation, phaseOf);
@@ -176,7 +178,7 @@ export function FormationScreen({ formation, onChange }: Props) {
         <div className="fm-roster">
           <h3>{t.available}</h3>
           <div className="fm-roster-grid">
-            {availableGenerals.map((g) => {
+            {owned.map((g) => {
               const inTeam = !!findSlot(formation, g.id);
               const selectedOccupant = selected ? getSlot(formation, selected) === g.id : false;
               return (

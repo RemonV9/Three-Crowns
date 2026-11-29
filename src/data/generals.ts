@@ -1,6 +1,8 @@
 import type { Formation } from '../engine/formation';
 import type { Phase, Row, Stats, StratagemDef, UnitSpec, WeaponType } from '../engine/types';
 import { generalStratagems as S } from './stratagems';
+import { progressionConfig } from './gachaConfig';
+import type { PoolEntry } from '../engine/gacha';
 
 export type Kingdom = 'heartstead' | 'jade' | 'river' | 'mountain';
 
@@ -228,13 +230,20 @@ export function getGeneral(id: string): General {
 }
 
 /** Builds a battle unit from a general at a formation position. */
-export function toUnitSpec(general: General, row: Row, slot: number, oath?: string): UnitSpec {
+export function toUnitSpec(general: General, row: Row, slot: number, oath?: string, breakthrough = 0): UnitSpec {
+  const bonus = 1 + breakthrough * progressionConfig.breakthroughStatBonus;
+  const s = general.stats;
   return {
     id: general.id,
     name: general.name,
     phase: general.phase,
     weapon: general.weapon,
-    stats: { ...general.stats },
+    stats: {
+      ...s,
+      hp: Math.round(s.hp * bonus),
+      attack: Math.round(s.attack * bonus),
+      defense: Math.round(s.defense * bonus),
+    },
     stratagem: general.stratagem,
     row,
     slot,
@@ -242,21 +251,15 @@ export function toUnitSpec(general: General, row: Row, slot: number, oath?: stri
   };
 }
 
-/** Starting team until the save system (step 7) and the story decide it. */
-export const defaultFormation: Formation = {
-  front: ['shen_tiehua', 'xu_lan', 'tie_wuya'],
-  back: ['bai_lingzhu', 'fei_xiaolan'],
-};
+/** Everyone who can come out of the Banner. */
+export const bannerPool: PoolEntry[] = generals.filter((g) => g.inGacha).map((g) => ({ id: g.id, stars: g.stars }));
 
-/** Generals the player can field. Until the Banner (step 6) this is everyone in the Banner pool. */
-export const availableGenerals: General[] = generals.filter((g) => g.inGacha);
-
-/** Turns a formation into battle units. */
-export function formationToSpecs(f: Formation): UnitSpec[] {
+/** Turns a formation into battle units, applying each general's Breakthrough. */
+export function formationToSpecs(f: Formation, roster: Readonly<Record<string, number>> = {}): UnitSpec[] {
   const specs: UnitSpec[] = [];
   for (const row of ['front', 'back'] as const) {
     f[row].forEach((id, slot) => {
-      if (id) specs.push(toUnitSpec(getGeneral(id), row, slot));
+      if (id) specs.push(toUnitSpec(getGeneral(id), row, slot, undefined, roster[id] ?? 0));
     });
   }
   return specs;

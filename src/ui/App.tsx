@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { availableGenerals, defaultFormation, formationToSpecs } from '../data/generals';
-import { sanitizeFormation, type Formation } from '../engine/formation';
+import { newGameConfig } from '../data/gachaConfig';
+import { bannerPool, formationToSpecs, generals } from '../data/generals';
+import { strings } from '../data/strings';
+import type { Formation } from '../engine/formation';
+import { createRng } from '../engine/rng';
+import { addSeals, newGame, raiseBanner, withFormation, type GameState } from '../engine/state';
 import type { NavScreenId, ScreenId } from './screens';
 import { NavBar } from './components/NavBar';
 import { TitleScreen } from './screens/TitleScreen';
@@ -9,23 +13,26 @@ import { RotateNotice } from './components/RotateNotice';
 import { BattleScreen } from './battle/BattleScreen';
 import { GeneralsScreen } from './screens/GeneralsScreen';
 import { FormationScreen } from './screens/FormationScreen';
-import { readJson, writeJson } from './storage';
+import { BannerScreen } from './banner/BannerScreen';
 
-const FORMATION_KEY = 'three-crowns.formation';
-const validIds = new Set(availableGenerals.map((g) => g.id));
-
-function loadFormation(): Formation {
-  const raw = readJson(FORMATION_KEY);
-  return raw ? sanitizeFormation(raw, validIds) : defaultFormation;
-}
+const randomSeed = () => (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
 
 export function App() {
   const [screen, setScreen] = useState<ScreenId>('title');
-  const [formation, setFormation] = useState(loadFormation);
+  const [game, setGame] = useState<GameState>(newGame);
 
-  const updateFormation = (f: Formation) => {
-    setFormation(f);
-    writeJson(FORMATION_KEY, f);
+  const owned = generals.filter((g) => g.id in game.roster);
+
+  const raise = (count: 1 | 10) => {
+    const result = raiseBanner(game, count, createRng(randomSeed()), bannerPool);
+    if (!result) return null;
+    setGame(result.state);
+    return result.outcomes;
+  };
+
+  const winSkirmish = () => {
+    setGame((g) => addSeals(g, newGameConfig.skirmishReward));
+    return strings.battle.reward(newGameConfig.skirmishReward);
   };
 
   if (screen === 'title') {
@@ -41,11 +48,17 @@ export function App() {
     <div className="app">
       <main className="screen-area">
         {screen === 'battle' ? (
-          <BattleScreen team={formationToSpecs(formation)} />
+          <BattleScreen team={formationToSpecs(game.formation, game.roster)} onVictory={winSkirmish} />
         ) : screen === 'generals' ? (
-          <GeneralsScreen />
+          <GeneralsScreen roster={game.roster} />
         ) : screen === 'formation' ? (
-          <FormationScreen formation={formation} onChange={updateFormation} />
+          <FormationScreen
+            formation={game.formation}
+            owned={owned}
+            onChange={(f: Formation) => setGame((g) => withFormation(g, f))}
+          />
+        ) : screen === 'banner' ? (
+          <BannerScreen game={game} onRaise={raise} />
         ) : (
           <PlaceholderScreen key={screen} screen={screen} />
         )}
