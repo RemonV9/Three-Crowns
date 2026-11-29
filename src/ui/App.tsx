@@ -4,7 +4,7 @@ import { NavBar } from './components/NavBar';
 import { TitleScreen } from './screens/TitleScreen';
 import { PlaceholderScreen } from './screens/PlaceholderScreen';
 import { RotateNotice } from './components/RotateNotice';
-import { BattleSimScreen } from './screens/BattleSimScreen';
+import { BattleScreen } from './battle/BattleScreen';
 
 export function App() {
   const [screen, setScreen] = useState<ScreenId>('title');
@@ -21,7 +21,7 @@ export function App() {
   return (
     <div className="app">
       <main className="screen-area">
-        {screen === 'battle' ? <BattleSimScreen /> : <PlaceholderScreen key={screen} screen={screen} />}
+        {screen === 'battle' ? <BattleScreen /> : <PlaceholderScreen key={screen} screen={screen} />}
       </main>
       <NavBar current={screen} onSelect={(s: NavScreenId) => setScreen(s)} />
       <RotateNotice />
