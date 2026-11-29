@@ -1,0 +1,39 @@
+// All player-facing text lives here so it is easy to find and edit.
+
+export const strings = {
+  game: {
+    title: 'Three Crowns',
+    subtitle: 'The Broken Heavens',
+    start: 'Begin',
+    version: 'v0.1 — prototype',
+  },
+  nav: {
+    heartstead: 'Heartstead',
+    battle: 'Battle',
+    formation: 'Formation',
+    banner: 'Banner',
+    generals: 'Generals',
+  },
+  screens: {
+    heartstead: {
+      title: 'Heartstead',
+      placeholder: 'The ruined capital waits to be rebuilt. The city grid arrives in step 8.',
+    },
+    battle: {
+      title: 'Battle',
+      placeholder: 'Story missions and the battlefield arrive in steps 2 and 3.',
+    },
+    formation: {
+      title: 'Formation',
+      placeholder: 'Choose five generals for the front and back rows. Arrives in step 5.',
+    },
+    banner: {
+      title: 'Raise the Banner',
+      placeholder: 'Spend Banner Seals to call new generals to Heartstead. Arrives in step 6.',
+    },
+    generals: {
+      title: 'Generals',
+      placeholder: 'Your roster of generals and their Bonds. Arrives in step 4.',
+    },
+  },
+} as const;
