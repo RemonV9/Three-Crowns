@@ -1,3 +1,4 @@
+import type { Formation } from '../engine/formation';
 import type { Phase, Row, Stats, StratagemDef, UnitSpec, WeaponType } from '../engine/types';
 import { generalStratagems as S } from './stratagems';
 
@@ -239,4 +240,24 @@ export function toUnitSpec(general: General, row: Row, slot: number, oath?: stri
     slot,
     ...(oath ? { oath } : {}),
   };
+}
+
+/** Starting team until the save system (step 7) and the story decide it. */
+export const defaultFormation: Formation = {
+  front: ['shen_tiehua', 'xu_lan', 'tie_wuya'],
+  back: ['bai_lingzhu', 'fei_xiaolan'],
+};
+
+/** Generals the player can field. Until the Banner (step 6) this is everyone in the Banner pool. */
+export const availableGenerals: General[] = generals.filter((g) => g.inGacha);
+
+/** Turns a formation into battle units. */
+export function formationToSpecs(f: Formation): UnitSpec[] {
+  const specs: UnitSpec[] = [];
+  for (const row of ['front', 'back'] as const) {
+    f[row].forEach((id, slot) => {
+      if (id) specs.push(toUnitSpec(getGeneral(id), row, slot));
+    });
+  }
+  return specs;
 }

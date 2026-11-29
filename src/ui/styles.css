@@ -215,3 +215,94 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .gd-bio { color: var(--text-dim) !important; }
 .gd-quote { font-style: italic; }
 @media (max-width: 760px) { .roster-layout { grid-template-columns: 1fr; } }
+
+/* Formation */
+.fm-hint { margin: -6px 0 12px; color: var(--text-dim); font-size: 13px; text-align: center; }
+.fm-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.fm-board { padding: 12px; color: var(--text); }
+.fm-board-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; color: var(--gold); }
+.fm-board-head .fm-links { flex: 1; color: var(--text-dim); font-size: 13px; }
+.fm-rows { display: grid; grid-template-columns: 1fr 1fr 24px; gap: 14px; align-items: center; }
+.fm-row h3 { margin: 0 0 6px; font-size: 13px; color: var(--gold); letter-spacing: 0.06em; text-align: center; }
+.fm-row-back { align-self: center; }
+.fm-enemy-side { color: var(--lacquer-bright); font-size: 22px; opacity: 0.6; }
+.fm-slot {
+  --phase: #555;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 4px 8px 4px 4px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid #4a3a2a;
+  border-left: 4px solid var(--phase);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 90ms, box-shadow 120ms, border-color 120ms;
+}
+.fm-slot:active { transform: scale(0.97); }
+.fm-slot.is-empty { justify-content: center; border: 1px dashed var(--gold-dim); border-left-width: 1px; }
+.fm-slot.is-selected { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(232, 194, 106, 0.5); }
+.fm-empty { color: var(--text-dim); font-size: 13px; }
+.fm-chibi { display: block; width: 46px; flex: none; }
+.fm-chibi svg, .fm-card-chibi svg { display: block; width: 100%; height: auto; }
+.fm-info { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.fm-info strong { font-size: 14px; color: var(--parchment); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-meta { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-dim); }
+.fm-warn { font-size: 10px; color: var(--earth); }
+.fm-fed {
+  align-self: flex-start;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: bold;
+  color: #10220f;
+  background: linear-gradient(#ffe08a, #e8c26a);
+  border-radius: 8px;
+  box-shadow: 0 0 8px rgba(232, 194, 106, 0.6);
+}
+.fm-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  line-height: 18px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #5a4a3a;
+  border-radius: 50%;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+.fm-connector { height: 22px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.fm-connector::before { content: ''; width: 2px; height: 100%; background: rgba(255, 255, 255, 0.08); }
+.fm-connector.is-linked::before { display: none; }
+.fm-arrow { width: 18px; height: 22px; filter: drop-shadow(0 0 4px var(--link)); animation: link-pulse 1.4s ease-in-out infinite; }
+.fm-connector span { font-size: 11px; font-weight: bold; }
+.fm-legend { margin: 10px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
+.fm-notice { margin: 8px 0 0; font-size: 13px; color: var(--earth); text-align: center; }
+.fm-roster h3 { margin: 0 0 8px; font-size: 14px; color: var(--gold); letter-spacing: 0.06em; }
+.fm-roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.fm-card {
+  --phase: #555;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid #4a3a2a;
+  border-bottom: 3px solid var(--phase);
+  border-radius: 8px;
+  transition: transform 90ms, opacity 120ms;
+}
+.fm-card:active { transform: scale(0.95); }
+.fm-card.is-in-team { opacity: 0.45; }
+.fm-card.is-selected { opacity: 1; border-color: var(--gold); }
+.fm-card-chibi { display: block; width: 48px; }
+.fm-card-name { font-size: 12px; white-space: nowrap; }
+.fm-badge { position: absolute; top: 4px; right: 4px; font-size: 9px; padding: 1px 5px; border-radius: 6px; background: var(--lacquer); color: var(--parchment); }
+@keyframes link-pulse { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@media (max-width: 760px) { .fm-layout { grid-template-columns: 1fr; } }
