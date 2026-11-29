@@ -3,6 +3,7 @@ import type { NavScreenId, ScreenId } from './screens';
 import { NavBar } from './components/NavBar';
 import { TitleScreen } from './screens/TitleScreen';
 import { PlaceholderScreen } from './screens/PlaceholderScreen';
+import { RotateNotice } from './components/RotateNotice';
 
 export function App() {
   const [screen, setScreen] = useState<ScreenId>('title');
@@ -11,6 +12,7 @@ export function App() {
     return (
       <div className="app">
         <TitleScreen onStart={() => setScreen('heartstead')} />
+        <RotateNotice />
       </div>
     );
   }
@@ -21,6 +23,7 @@ export function App() {
         <PlaceholderScreen key={screen} screen={screen} />
       </main>
       <NavBar current={screen} onSelect={(s: NavScreenId) => setScreen(s)} />
+      <RotateNotice />
     </div>
   );
 }
