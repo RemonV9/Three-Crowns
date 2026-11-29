@@ -7,7 +7,8 @@ const LEG = '#2a1a14';
 /** Chibi body on a 100×130 canvas (head sits at 50,44). */
 export function ChibiBody({ a }: { a: Appearance }) {
   const o = a.outfit;
-  const sx = a.build === 'broad' ? 1.12 : 0.95;
+  const sx = a.build === 'broad' ? 1.12 : a.build === 'petite' ? 0.9 : 0.95;
+  const acc = a.accessories;
   return (
     <g transform={`translate(50 0) scale(${sx} 1) translate(-50 0)`}>
       {o.style === 'armor' ? (
@@ -41,6 +42,20 @@ export function ChibiBody({ a }: { a: Appearance }) {
           <circle cx="72" cy="100" r="3.8" fill={a.skin} stroke={a.skinShade} strokeWidth="0.8" />
         </g>
       )}
+      {acc.includes('featherCollar') && (
+        <path
+          d="M30 76 L34 70 L37 77 L41 70 L44 77 L48 70 L50 77 L52 70 L56 77 L59 70 L63 77 L66 70 L70 76 L66 86 L58 80 L50 84 L42 80 L34 86 Z"
+          fill="#0c0d12"
+          stroke="#3f5288"
+          strokeWidth="0.8"
+        />
+      )}
+      {acc.includes('scarf') && (
+        <g fill={a.accent}>
+          <path d="M40 70 Q50 76 60 70 L61 76 Q50 82 39 76 Z" />
+          <path d="M56 76 L64 92 L58 92 L53 79 Z" />
+        </g>
+      )}
     </g>
   );
 }
@@ -56,10 +71,33 @@ export function ChibiWeapon({ weapon }: { weapon: WeaponType }) {
 
 /** Bust (shoulders and chest) on a 200×220 canvas (head sits at 100,96). */
 export function Bust({ a }: { a: Appearance }) {
+  return (
+    <g>
+      <BustOutfit a={a} />
+      {a.accessories.includes('featherCollar') && (
+        <path
+          d="M30 196 L40 172 L50 186 L58 160 L70 178 L80 152 L90 172 L100 150 L110 172 L120 152 L130 178 L142 160 L150 186 L160 172 L170 196 L150 190 L130 200 L100 192 L70 200 L50 190 Z"
+          fill="#0c0d12"
+          stroke="#3f5288"
+          strokeWidth="1.4"
+        />
+      )}
+      {a.accessories.includes('scarf') && (
+        <g fill={a.accent} stroke="#7a1218" strokeWidth="1">
+          <path d="M74 148 Q100 166 126 148 L130 162 Q100 182 70 162 Z" />
+          <path d="M112 166 L132 214 L118 216 L104 172 Z" />
+        </g>
+      )}
+    </g>
+  );
+}
+
+function BustOutfit({ a }: { a: Appearance }) {
   const o = a.outfit;
+  const w = a.build === 'petite' ? 0.88 : a.build === 'broad' ? 1.06 : 1;
   if (o.style === 'armor') {
     return (
-      <g>
+      <g transform={`translate(100 0) scale(${w} 1) translate(-100 0)`}>
         <path d="M28 220 C28 178 50 158 100 154 C150 158 172 178 172 220 Z" fill={o.second} />
         <path d="M82 150 L100 178 L118 150 Z" fill={o.inner} />
         <path d="M56 178 C70 168 130 168 144 178 L148 220 L52 220 Z" fill={o.main} stroke={o.trim} strokeWidth="1.5" />
@@ -73,7 +111,7 @@ export function Bust({ a }: { a: Appearance }) {
     );
   }
   return (
-    <g>
+    <g transform={`translate(100 0) scale(${w} 1) translate(-100 0)`}>
       <path d="M38 220 C38 182 62 160 100 156 C138 160 162 182 162 220 Z" fill={o.main} stroke={o.second} strokeWidth="1.2" />
       <path d="M84 152 L100 198 L116 152 Z" fill={o.inner} />
       <path d="M78 150 L87 150 L104 196 L98 206 Z" fill={o.second} stroke={o.trim} strokeWidth="1.4" />
@@ -85,6 +123,33 @@ export function Bust({ a }: { a: Appearance }) {
 
 /** Props behind the bust (shield on the back). */
 export function BustPropBack({ weapon, a }: { weapon: WeaponType; a: Appearance }) {
+  if (weapon === 'halberd' || weapon === 'cavalry') {
+    return (
+      <g>
+        <line x1="150" y1="230" x2="182" y2="6" stroke={weapon === 'halberd' ? '#7a5a32' : '#4a3426'} strokeWidth="6" strokeLinecap="round" />
+        {weapon === 'halberd' ? (
+          <g>
+            <path d="M181 14 Q210 30 192 62 Q194 38 178 32 Z" fill="#dfe5ea" stroke="#8b98a3" strokeWidth="1.2" />
+            <path d="M182 0 L187 18 L177 17 Z" fill="#dfe5ea" />
+          </g>
+        ) : (
+          <g>
+            <path d="M182 -6 L190 20 L176 18 Z" fill="#e8eef2" stroke="#8b98a3" strokeWidth="1" />
+            <path d="M178 26 q10 8 3 20 q-5 -8 -9 -10 z" fill={a.accent} />
+          </g>
+        )}
+      </g>
+    );
+  }
+  if (weapon === 'crossbow') {
+    return (
+      <g transform="translate(44 150) rotate(-35)">
+        <rect x="-8" y="-60" width="10" height="90" rx="3" fill="#6b4a2e" stroke="#3a2a1e" strokeWidth="1.2" />
+        <path d="M-44 -48 Q-3 -70 38 -48" fill="none" stroke="#3a2a1e" strokeWidth="5" strokeLinecap="round" />
+        <line x1="-44" y1="-48" x2="38" y2="-48" stroke="#ddd" strokeWidth="1.2" />
+      </g>
+    );
+  }
   if (weapon !== 'shield') return null;
   return (
     <g>

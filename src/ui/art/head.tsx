@@ -8,17 +8,42 @@ export type Expression = 'neutral' | 'happy' | 'angry' | 'sad';
 
 const LINE = '#2a1712';
 
+const CROP = 'M-43 2 C-47 -50 47 -50 43 2 C43 20 37 30 30 36 L-30 36 C-37 30 -43 20 -43 2 Z';
+
 /** Hair behind the head (drawn first). */
 export function HairBack({ a }: { a: Appearance }) {
   const { color, shade } = a.hair;
   switch (a.hair.back) {
+    case 'crop':
+      return <path d={CROP} fill={color} />;
     case 'shortTail':
       return (
         <g>
-          {/* tail behind the neck */}
           <path d="M18 20 C34 34 40 60 34 92 C30 74 24 58 12 44 Z" fill={shade} />
-          <path d="M-44 2 C-48 -50 48 -50 44 2 C44 22 38 34 30 40 L-30 40 C-38 34 -44 22 -44 2 Z" fill={color} />
+          <path d={CROP} fill={color} />
         </g>
+      );
+    case 'highTail':
+      return (
+        <g>
+          <path d="M8 -46 C44 -64 66 -24 56 34 C52 64 46 90 34 116 C40 74 40 24 18 -26 Z" fill={color} stroke={shade} strokeWidth="1" />
+          <path d="M30 -30 C44 0 46 40 40 80" stroke={shade} strokeWidth="1.6" fill="none" opacity="0.6" />
+          <path d={CROP} fill={color} />
+        </g>
+      );
+    case 'twinTails':
+      return (
+        <g fill={color} stroke={shade} strokeWidth="1">
+          <path d="M-34 -26 C-66 -16 -70 36 -52 82 C-50 54 -44 22 -26 -6 Z" />
+          <path d="M34 -26 C66 -16 70 36 52 82 C50 54 44 22 26 -6 Z" />
+          <path d={CROP} stroke="none" />
+        </g>
+      );
+    case 'braid':
+      return <path d={CROP} fill={color} />;
+    case 'bob':
+      return (
+        <path d="M-47 0 C-51 -54 51 -54 47 0 L48 34 C34 42 -34 42 -48 34 Z" fill={color} stroke={shade} strokeWidth="1" />
       );
     case 'longFlowing':
       return (
@@ -55,7 +80,11 @@ export function Face({ a }: { a: Appearance }) {
       <ellipse cx="-35" cy="4" rx="5" ry="8" fill={a.skin} stroke={a.skinShade} strokeWidth="1" />
       <ellipse cx="35" cy="4" rx="5" ry="8" fill={a.skin} stroke={a.skinShade} strokeWidth="1" />
       <path
-        d="M-36 -8 C-36 -42 36 -42 36 -8 C36 14 24 34 0 42 C-24 34 -36 14 -36 -8 Z"
+        d={
+          a.face === 'round'
+            ? 'M-38 -8 C-38 -42 38 -42 38 -8 C38 18 26 36 0 40 C-26 36 -38 18 -38 -8 Z'
+            : 'M-36 -8 C-36 -42 36 -42 36 -8 C36 14 24 34 0 42 C-24 34 -36 14 -36 -8 Z'
+        }
         fill={a.skin}
         stroke={a.skinShade}
         strokeWidth="1.2"
@@ -67,7 +96,7 @@ export function Face({ a }: { a: Appearance }) {
 
 /** One eye in local coordinates: centre (0, 0), outer corner toward +x. */
 function Eye({ a, expression, uid }: { a: Appearance; expression: Expression; uid: string }) {
-  const narrow = a.eyes.shape === 'narrow';
+  const narrow = a.eyes.shape !== 'round';
   const lidColor = LINE;
 
   if (expression === 'happy') {
@@ -102,12 +131,15 @@ function Eye({ a, expression, uid }: { a: Appearance; expression: Expression; ui
         <circle cx="3" cy={-2 + lookDown} r="2.2" fill="#fff" />
         <circle cx="-2" cy={5 + lookDown} r="1" fill="#fff" opacity="0.8" />
         {expression === 'angry' && <path d="M-14 -1 L14 -9 L14 -16 L-14 -16 Z" fill={a.skin} />}
+        {a.eyes.shape === 'sleepy' && expression === 'neutral' && <path d="M-14 0 L14 -2 L14 -16 L-14 -16 Z" fill={a.skin} />}
         {expression === 'sad' && <path d="M-14 -7 L14 -2 L14 -16 L-14 -16 Z" fill={a.skin} />}
       </g>
       {expression === 'angry' ? (
         <path d="M-11 -0.5 L12 -7.5" stroke={lidColor} strokeWidth="2.8" strokeLinecap="round" />
       ) : expression === 'sad' ? (
         <path d="M-11 -6.5 L12 -2.5" stroke={lidColor} strokeWidth="2.6" strokeLinecap="round" />
+      ) : a.eyes.shape === 'sleepy' && expression === 'neutral' ? (
+        <path d="M-11 0.5 Q1 -3 12 -1.5 L14 -3.5" stroke={lidColor} strokeWidth="2.6" fill="none" strokeLinecap="round" />
       ) : (
         <path d={lid} stroke={lidColor} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       )}
@@ -162,6 +194,13 @@ export function Features({ a, expression, uid }: { a: Appearance; expression: Ex
     <g>
       <ellipse cx="-21" cy="18" rx="6" ry="2.8" fill="#ff7f86" opacity={blush} />
       <ellipse cx="21" cy="18" rx="6" ry="2.8" fill="#ff7f86" opacity={blush} />
+      {a.accessories.includes('freckles') && (
+        <g fill="#b9704f" opacity="0.6">
+          {[-25, -21, -17, 17, 21, 25].map((x, i) => (
+            <circle key={x} cx={x} cy={i % 2 ? 15 : 17} r="0.9" />
+          ))}
+        </g>
+      )}
       {a.accessories.includes('ageLines') && (
         <g stroke={a.skinShade} strokeWidth="0.9" fill="none" strokeLinecap="round">
           <path d="M-30 7 L-33 8.5" opacity="0.6" />
@@ -187,20 +226,56 @@ export function Features({ a, expression, uid }: { a: Appearance; expression: Ex
 }
 
 /** Fringe and hair in front of the face (drawn after the features). */
+const FRONT: Record<Appearance['hair']['front'], string> = {
+  sweptBangs:
+    'M-41 8 C-46 -30 -26 -50 0 -50 C28 -50 46 -32 41 8 C39 -4 36 -12 31 -18 L29 -8 C24 -16 18 -20 10 -22 L12 -12 C4 -18 -6 -20 -16 -18 L-14 -10 C-22 -14 -28 -12 -33 -6 L-34 4 Z',
+  centerPart:
+    'M-42 30 C-48 -22 -30 -50 0 -50 C30 -50 48 -22 42 30 L36 32 C37 10 31 -6 23 -15 C14 -24 6 -30 0 -40 C-6 -30 -14 -24 -23 -15 C-31 -6 -37 10 -36 32 Z',
+  slicked:
+    'M-40 6 C-44 -36 -24 -52 0 -52 C24 -52 44 -36 40 6 C38 -10 34 -20 26 -26 C14 -32 -14 -32 -26 -26 C-34 -20 -38 -10 -40 6 Z',
+  shaggy:
+    'M-43 12 C-47 -32 -24 -52 0 -52 C26 -52 47 -32 43 12 L37 -2 L35 8 L29 -10 L23 -1 L18 -16 L11 -5 L6 -20 L-1 -7 L-8 -20 L-14 -5 L-20 -16 L-25 -1 L-30 -10 L-35 8 L-37 -2 Z',
+  bluntBangs:
+    'M-42 22 C-47 -32 -24 -52 0 -52 C24 -52 47 -32 42 22 L36 22 C36 8 34 -2 32 -10 Q24 -7 16 -10 Q8 -7 0 -10 Q-8 -7 -16 -10 Q-24 -7 -32 -10 C-34 -2 -36 8 -36 22 Z',
+  spiky:
+    'M-42 10 C-46 -30 -24 -50 0 -50 C26 -50 46 -30 42 10 L36 -6 L30 4 L26 -14 L18 -4 L14 -20 L6 -8 L0 -22 L-6 -8 L-12 -20 L-18 -4 L-24 -16 L-30 2 L-36 -6 Z',
+};
+
+/** Fringe and hair in front of the face (drawn after the features). */
 export function HairFront({ a }: { a: Appearance }) {
   const { color, shade, highlight } = a.hair;
-  const front =
-    a.hair.front === 'sweptBangs'
-      ? 'M-41 8 C-46 -30 -26 -50 0 -50 C28 -50 46 -32 41 8 C39 -4 36 -12 31 -18 L29 -8 C24 -16 18 -20 10 -22 L12 -12 C4 -18 -6 -20 -16 -18 L-14 -10 C-22 -14 -28 -12 -33 -6 L-34 4 Z'
-      : 'M-42 30 C-48 -22 -30 -50 0 -50 C30 -50 48 -22 42 30 L36 32 C37 10 31 -6 23 -15 C14 -24 6 -30 0 -40 C-6 -30 -14 -24 -23 -15 C-31 -6 -37 10 -36 32 Z';
+  const style = a.hair.front;
   return (
     <g>
-      <path d={front} fill={color} stroke={shade} strokeWidth="1" strokeLinejoin="round" />
-      <path d="M-26 -38 C-12 -46 12 -46 26 -38" stroke={highlight} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.8" />
+      {style === 'spiky' && (
+        <path
+          d="M-40 -22 L-52 -40 L-32 -40 L-34 -62 L-16 -50 L-8 -70 L4 -52 L18 -68 L22 -48 L40 -58 L36 -38 L52 -36 L40 -20 Z"
+          fill={color}
+          stroke={shade}
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+      )}
+      <path d={FRONT[style]} fill={color} stroke={shade} strokeWidth="1" strokeLinejoin="round" />
+      {style === 'slicked' ? (
+        <path d="M-20 -40 C-10 -46 10 -46 20 -40 M-28 -32 C-14 -40 14 -40 28 -32" stroke={highlight} strokeWidth="1.6" fill="none" opacity="0.7" />
+      ) : (
+        <path d="M-26 -38 C-12 -46 12 -46 26 -38" stroke={highlight} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.8" />
+      )}
       {a.accessories.includes('sideLocks') && (
         <g fill={color} stroke={shade} strokeWidth="1">
           <path d="M-38 10 C-42 34 -40 60 -34 78 C-30 60 -30 34 -32 12 Z" />
           <path d="M38 10 C42 34 40 60 34 78 C30 60 30 34 32 12 Z" />
+        </g>
+      )}
+      {a.hair.back === 'braid' && (
+        <g fill={color} stroke={shade} strokeWidth="1">
+          <path d="M30 14 C40 24 40 34 36 40 Z" />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <ellipse key={i} cx={36 + i * 1.6} cy={42 + i * 13} rx={7 - i * 0.4} ry="8" />
+          ))}
+          <path d="M44 112 L40 124 L48 124 Z" fill={a.accent} stroke="none" />
+          <rect x="40" y="106" width="9" height="5" rx="1.5" fill={a.accent} stroke="none" />
         </g>
       )}
     </g>
@@ -212,6 +287,34 @@ export function HeadFront({ a }: { a: Appearance }) {
   const acc = a.accessories;
   return (
     <g>
+      {a.hair.back === 'highTail' && <rect x="8" y="-52" width="12" height="8" rx="2" fill={a.accent} transform="rotate(-30 14 -48)" />}
+      {a.hair.back === 'twinTails' && (
+        <g fill={a.accent}>
+          <circle cx="-36" cy="-24" r="5" />
+          <circle cx="36" cy="-24" r="5" />
+        </g>
+      )}
+      {acc.includes('officialCap') && (
+        <g>
+          <path d="M-13 -48 L13 -48 L11 -68 Q0 -72 -11 -68 Z" fill="#14161c" stroke="#000" strokeWidth="1" />
+          <line x1="-24" y1="-60" x2="24" y2="-60" stroke="#e8c26a" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="0" cy="-60" r="2.6" fill={a.outfit.trim} />
+        </g>
+      )}
+      {acc.includes('plumBlossom') && (
+        <g transform="translate(30 -36)">
+          {[0, 72, 144, 216, 288].map((r) => (
+            <ellipse key={r} cx="0" cy="-5" rx="4" ry="5" fill={a.accent} stroke="#d9748f" strokeWidth="0.6" transform={`rotate(${r})`} />
+          ))}
+          <circle r="2.4" fill="#e8c26a" />
+          <g transform="translate(-12 6) scale(0.7)">
+            {[0, 72, 144, 216, 288].map((r) => (
+              <ellipse key={r} cx="0" cy="-5" rx="4" ry="5" fill="#fff0f4" stroke="#d9748f" strokeWidth="0.6" transform={`rotate(${r})`} />
+            ))}
+            <circle r="2.4" fill="#e8c26a" />
+          </g>
+        </g>
+      )}
       {acc.includes('headband') && (
         <g>
           <path d="M-40 -6 Q0 -24 40 -6" stroke={a.accent} strokeWidth="6" fill="none" strokeLinecap="round" />

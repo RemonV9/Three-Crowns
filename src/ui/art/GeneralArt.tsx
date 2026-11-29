@@ -7,6 +7,8 @@ import { PHASE_COLORS } from '../theme';
 import { Bust, BustPropBack, BustPropFront, ChibiBody, ChibiWeapon } from './body';
 import { Face, Features, HairBack, HairFront, HeadBack, HeadFront, type Expression } from './head';
 
+const CHIBI_SCALE: Record<Appearance['build'], number> = { petite: 0.9, slim: 1, broad: 1, tall: 1.06 };
+
 export type ArtVariant = 'chibi' | 'portrait' | 'card';
 export type { Expression };
 
@@ -22,6 +24,7 @@ function Chibi({ a, weapon, expression, uid }: { a: Appearance; weapon: WeaponTy
   return (
     <svg viewBox="0 0 100 130" className="general-art art-chibi">
       <ellipse cx="50" cy="125" rx="26" ry="4.5" fill="rgba(0,0,0,0.4)" />
+      <g transform={`translate(50 125) scale(${CHIBI_SCALE[a.build]}) translate(-50 -125)`}>
       <g transform="translate(50 44) scale(0.62)">
         <HeadBack a={a} />
         <HairBack a={a} />
@@ -34,6 +37,7 @@ function Chibi({ a, weapon, expression, uid }: { a: Appearance; weapon: WeaponTy
         <HeadFront a={a} />
       </g>
       <ChibiWeapon weapon={weapon} />
+      </g>
     </svg>
   );
 }
