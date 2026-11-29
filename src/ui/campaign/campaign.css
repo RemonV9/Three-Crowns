@@ -139,3 +139,8 @@
 @keyframes node-glow { 0%, 100% { filter: drop-shadow(0 0 4px #ffe08a); } 50% { filter: drop-shadow(0 0 14px #ffe08a); } }
 @keyframes rv-star { 0% { opacity: 0; transform: scale(2.4); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes town-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -5px); } }
+
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: confetti-fall linear infinite; }
+@keyframes confetti-fall { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(110vh) rotate(720deg); } }
+.m-result > *:not(.confetti) { position: relative; }

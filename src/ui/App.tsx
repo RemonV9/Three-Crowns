@@ -22,6 +22,8 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { Advisor } from './components/Advisor';
 import { nextTip } from '../data/tutorial';
 import { members } from '../engine/formation';
+import { teamOath, teamSpecs } from '../engine/progression';
+import { teamPower } from '../engine/power';
 
 const storage = localStorageAdapter();
 const initialLoad = loadGame(storage);
@@ -148,7 +150,13 @@ export function App() {
       ) : screen === 'formation' ? (
         framed(
           'formation',
-          <FormationScreen formation={game.formation} owned={owned} onChange={(f: Formation) => setGame((g) => withFormation(g, f))} />,
+          <FormationScreen
+            formation={game.formation}
+            owned={owned}
+            power={teamPower(teamSpecs(game).map((u) => u.stats))}
+            oathName={teamOath(game)?.name}
+            onChange={(f: Formation) => setGame((g) => withFormation(g, f))}
+          />,
         )
       ) : screen === 'banner' ? (
         framed('banner', <BannerScreen game={game} onRaise={raise} />)

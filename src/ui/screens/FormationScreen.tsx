@@ -28,6 +28,9 @@ interface Props {
   formation: Formation;
   /** Generals the player owns, in roster order. */
   owned: General[];
+  /** Total Power of the current team, and the active Sworn Oath if any. */
+  power: number;
+  oathName?: string;
   onChange: (f: Formation) => void;
 }
 
@@ -54,7 +57,7 @@ function Connector({ link, row, index }: { link: FeedLink | undefined; row: Row;
   );
 }
 
-export function FormationScreen({ formation, owned, onChange }: Props) {
+export function FormationScreen({ formation, owned, power, oathName, onChange }: Props) {
   const [selected, setSelected] = useState<SlotRef | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const links = feedLinks(formation, phaseOf);
@@ -151,6 +154,9 @@ export function FormationScreen({ formation, owned, onChange }: Props) {
           <div className="fm-board-head">
             <span>{t.teamSize(team.length)}</span>
             <span className="fm-links">{t.feedsCount(links.length)}</span>
+            <span className="fm-power">
+              {strings.roster.power} <strong>{power}</strong>
+            </span>
             <button
               type="button"
               className="btn-small"
@@ -169,6 +175,7 @@ export function FormationScreen({ formation, owned, onChange }: Props) {
               ➜
             </div>
           </div>
+          {oathName && <p className="fm-oath">❀ {oathName} · +15% ATK</p>}
           <p className="fm-legend">{t.legend}</p>
           {notice && <p className="fm-notice">{notice}</p>}
         </div>
@@ -186,12 +193,8 @@ export function FormationScreen({ formation, owned, onChange }: Props) {
                   style={{ '--phase': PHASE_COLORS[g.phase].main } as CSSProperties}
                   onClick={() => tapGeneral(g.id)}
                 >
-                  <GeneralArt id={g.id} variant="chibi" className="fm-card-chibi" />
-                  <span className="fm-card-name">{g.name}</span>
-                  <span className="fm-meta">
-                    <span className={`phase-dot phase-${g.phase}`} />
-                    {strings.weaponNames[g.weapon]}
-                  </span>
+                  <GeneralArt id={g.id} variant="card" className="fm-card-art" />
+                  <span className="fm-meta">{strings.weaponNames[g.weapon]}</span>
                   {inTeam && <span className="fm-badge">{t.inTeam}</span>}
                 </button>
               );

@@ -179,6 +179,21 @@ function ResultScreen({ run, onContinue }: { run: Extract<Run, { stage: 'result'
   }, [won]);
   return (
     <div className={`m-result${won ? ' is-victory' : ' is-defeat'}`}>
+      {won && (
+        <div className="confetti" aria-hidden>
+          {Array.from({ length: 40 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                left: `${(i * 37) % 100}%`,
+                background: ['#ffd45a', '#e0323c', '#3fb68b', '#3b49c9', '#f7b6c8'][i % 5],
+                animationDelay: `${(i % 10) * 0.12}s`,
+                animationDuration: `${2.2 + (i % 4) * 0.4}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <h2>{won ? t.victory : t.defeat}</h2>
       {won && <Stars n={run.stars} size={44} />}
       {won && run.summary && (

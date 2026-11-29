@@ -97,6 +97,7 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
   const [offsets, setOffsets] = useState<Record<string, Point>>({});
   const [hits, setHits] = useState<Record<string, number>>({});
   const [floats, setFloats] = useState<Float[]>([]);
+  const [sparks, setSparks] = useState<{ id: number; uid: string; color: string; big: boolean }[]>([]);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null);
   const [shake, setShake] = useState(0);
@@ -165,6 +166,10 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
 
     const showDamage = (e: Extract<BattleEvent, { type: 'damage' }>) => {
       hit(e.target);
+      const sparkId = nextId.current++;
+      const src = battle.units.find((u) => u.uid === e.source);
+      setSparks((sp) => [...sp, { id: sparkId, uid: e.target, color: src ? PHASE_COLORS[src.phase].light : '#fff', big: e.crit }]);
+      later(() => setSparks((sp) => sp.filter((x) => x.id !== sparkId)), 520);
       if (e.reflectedFrom) float(e.reflectedFrom, strings.battle.reflected, 'status');
       if (e.absorbed > 0) float(e.target, `(${e.absorbed})`, 'absorb');
       if (e.amount > 0 || e.absorbed === 0) {
@@ -420,6 +425,23 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
                 )}
               </div>
               {(u.side === 'enemy' || !generalsById[u.id]) && <div className="bf-name">{u.name}</div>}
+              {sparks
+                .filter((sp) => sp.uid === u.uid)
+                .map((sp) => (
+                  <span key={sp.id} className={`sparks${sp.big ? ' is-big' : ''}`} aria-hidden>
+                    {Array.from({ length: sp.big ? 12 : 7 }, (_, i) => (
+                      <i
+                        key={i}
+                        style={
+                          {
+                            background: sp.color,
+                            '--a': `${(i / (sp.big ? 12 : 7)) * 360 + (sp.id % 30)}deg`,
+                          } as CSSProperties
+                        }
+                      />
+                    ))}
+                  </span>
+                ))}
               {floats
                 .filter((f) => f.uid === u.uid)
                 .map((f) => (

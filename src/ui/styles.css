@@ -303,7 +303,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .fm-legend { margin: 10px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
 .fm-notice { margin: 8px 0 0; font-size: 13px; color: var(--earth); text-align: center; }
 .fm-roster h3 { margin: 0 0 8px; font-size: 14px; color: var(--gold); letter-spacing: 0.06em; }
-.fm-roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.fm-roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .fm-card {
   --phase: #555;
   position: relative;
@@ -320,8 +320,13 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 }
 .fm-card:active { transform: scale(0.95); }
 .fm-card.is-in-team { opacity: 0.45; }
+.fm-card { padding: 4px; }
 .fm-card.is-selected { opacity: 1; border-color: var(--gold); }
-.fm-card-chibi { display: block; width: 48px; }
+.fm-card-art { display: block; width: 100%; }
+.fm-card-art svg { display: block; width: 100%; height: auto; }
+.fm-power { color: var(--text-dim); font-size: 13px; }
+.fm-power strong { color: #c9a8ff; font-size: 16px; }
+.fm-oath { margin: 8px 0 0; text-align: center; color: #f7a8c4; font-weight: bold; font-size: 13px; }
 .fm-card-name { font-size: 12px; white-space: nowrap; }
 .fm-badge { position: absolute; top: 4px; right: 4px; font-size: 9px; padding: 1px 5px; border-radius: 6px; background: var(--lacquer); color: var(--parchment); }
 @keyframes link-pulse { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
