@@ -1,120 +1,149 @@
-import { useState, type CSSProperties } from 'react';
-import { generals, type General } from '../../data/generals';
-import { strings } from '../../data/strings';
-import { progressionConfig } from '../../data/gachaConfig';
-import type { Stats } from '../../engine/types';
+import { useState } from 'react';
 import { appearances } from '../../data/appearances';
+import { generals, toUnitSpec, type General } from '../../data/generals';
+import { strings } from '../../data/strings';
+import { powerOf } from '../../engine/power';
+import type { Stats } from '../../engine/types';
 import { GeneralArt, type Expression } from '../art/GeneralArt';
-import { PHASE_COLORS } from '../theme';
+import { PhaseIcon } from '../art/CardParts';
 
-const STAT_KEYS: (keyof Stats)[] = ['hp', 'attack', 'defense', 'speed', 'chargeRate'];
+const t = strings.roster;
+const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'angry', 'sad'];
+const STAT_ROWS: { key: keyof Stats; cls: string }[] = [
+  { key: 'hp', cls: 'is-hp' },
+  { key: 'attack', cls: 'is-atk' },
+  { key: 'defense', cls: 'is-def' },
+  { key: 'speed', cls: 'is-spd' },
+  { key: 'chargeRate', cls: 'is-chg' },
+];
 
-function Stars({ n }: { n: number }) {
-  return <span className="stars">{'★'.repeat(n)}</span>;
+interface Props {
+  roster: Readonly<Record<string, number>>;
 }
 
-const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'angry', 'sad'];
+function statsFor(g: General, breakthrough: number): Stats {
+  return toUnitSpec(g, 'front', 0, undefined, breakthrough).stats;
+}
 
-function GeneralDetail({ g, breakthrough }: { g: General; breakthrough: number | undefined }) {
-  const t = strings.roster;
+function Detail({ g, breakthrough, onPrev, onNext, onClose }: {
+  g: General;
+  breakthrough: number | undefined;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
   const [expression, setExpression] = useState<Expression>('neutral');
-  const hasArt = !!appearances[g.id];
-  const color = PHASE_COLORS[g.phase];
+  const owned = breakthrough !== undefined;
+  const stats = statsFor(g, breakthrough ?? 0);
   return (
-    <article className="general-detail panel" style={{ '--phase': color.main } as CSSProperties}>
-      <div className="gd-head">
-        <div className="gd-art">
-          <GeneralArt id={g.id} variant="card" expression={expression} className="gd-card" />
-          {hasArt && (
-            <div className="gd-expressions">
-              {EXPRESSIONS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  className={`btn-small${e === expression ? ' is-on' : ''}`}
-                  onClick={() => setExpression(e)}
-                >
-                  {t.expressions[e]}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <GeneralArt id={g.id} variant="chibi" expression={expression} className="gd-chibi" />
-        <div>
-          <Stars n={g.stars} />
-          <h3>{g.name}</h3>
-          <p className="gd-title">{g.title}</p>
-          <div className="gd-tags">
-            <span className={`tag kingdom-${g.kingdom}`}>{strings.kingdomNames[g.kingdom]}</span>
-            <span className="tag" style={{ borderColor: color.main, color: color.light }}>
-              {strings.phaseNames[g.phase]}
-            </span>
-            <span className="tag">{strings.weaponNames[g.weapon]}</span>
+    <div className="gdx">
+      <button type="button" className="btn-small gdx-close" onClick={onClose}>
+        ◀ {t.allGenerals}
+      </button>
+      <div className="gdx-card">
+        <GeneralArt id={g.id} variant="card" expression={expression} />
+        {appearances[g.id] && (
+          <div className="gdx-expressions">
+            {EXPRESSIONS.map((e) => (
+              <button key={e} type="button" className={`btn-small${e === expression ? ' is-on' : ''}`} onClick={() => setExpression(e)}>
+                {t.expressions[e]}
+              </button>
+            ))}
           </div>
-          {!g.inGacha && <p className="gd-note">{t.storyOnly}</p>}
-          {g.inGacha && breakthrough === undefined && <p className="gd-note">{t.notRecruited}</p>}
-          {breakthrough !== undefined && breakthrough > 0 && (
-            <p className="gd-note gd-bt">{t.breakthrough(breakthrough)}</p>
-          )}
-        </div>
+        )}
       </div>
-      <dl className="gd-stats">
-        {STAT_KEYS.map((k) => (
-          <div key={k}>
-            <dt>{t.stats[k]}</dt>
-            <dd>
-              {k === 'chargeRate'
-                ? `×${g.stats[k]}`
-                : k === 'speed'
-                  ? g.stats[k]
-                  : Math.round(g.stats[k] * (1 + (breakthrough ?? 0) * progressionConfig.breakthroughStatBonus))}
-            </dd>
+      <button type="button" className="gdx-arrow is-prev" aria-label="Previous" onClick={onPrev}>
+        ◀
+      </button>
+      <article className="gdx-sheet">
+        <header className="gdx-head">
+          <PhaseIcon phase={g.phase} size={30} />
+          <div>
+            <h3>{g.name}</h3>
+            <p>{g.title}</p>
           </div>
-        ))}
-      </dl>
-      <section className="gd-block">
-        <h4>
-          {t.stratagem}: <span style={{ color: color.light }}>{g.stratagem.name}</span>
-        </h4>
-        <p>{g.stratagemText}</p>
-      </section>
-      <section className="gd-block">
-        <p className="gd-bio">{g.bio}</p>
-      </section>
-      <section className="gd-block">
-        <h4>
-          {t.proposal}: {g.cityProposal.building}
-        </h4>
-        <p className="gd-quote">{g.cityProposal.pitch}</p>
-      </section>
-    </article>
+        </header>
+        <div className="gdx-main">
+          <div className="gdx-chibi">
+            <GeneralArt id={g.id} variant="chibi" expression={expression} />
+            <span className="gdx-tags">
+              {strings.kingdomNames[g.kingdom]} · {strings.weaponNames[g.weapon]}
+            </span>
+          </div>
+          <dl className="gdx-stats">
+            <div className="gdx-row is-power">
+              <dt>{t.power}</dt>
+              <dd>{powerOf(stats)}</dd>
+            </div>
+            {STAT_ROWS.map(({ key, cls }) => (
+              <div key={key} className={`gdx-row ${cls}`}>
+                <dt>{t.stats[key]}</dt>
+                <dd>{key === 'chargeRate' ? `×${stats[key]}` : stats[key]}</dd>
+              </div>
+            ))}
+            <div className="gdx-row is-bt">
+              <dt>Breakthrough</dt>
+              <dd>{owned ? `${breakthrough}/5` : '—'}</dd>
+            </div>
+          </dl>
+        </div>
+        {!owned && <p className="gdx-note">{g.inGacha ? t.notRecruited : t.storyOnly}</p>}
+        <section className="gdx-block">
+          <h4>
+            {t.stratagem}: {g.stratagem.name}
+          </h4>
+          <p>{g.stratagemText}</p>
+        </section>
+        <section className="gdx-block">
+          <p className="gdx-bio">{g.bio}</p>
+        </section>
+        <section className="gdx-block">
+          <h4>
+            {t.proposal}: {g.cityProposal.building}
+          </h4>
+          <p className="gdx-quote">{g.cityProposal.pitch}</p>
+        </section>
+      </article>
+      <button type="button" className="gdx-arrow is-next" aria-label="Next" onClick={onNext}>
+        ▶
+      </button>
+    </div>
   );
 }
 
-export function GeneralsScreen({ roster }: { roster: Readonly<Record<string, number>> }) {
-  const [selected, setSelected] = useState(generals[0]!.id);
-  const current = generals.find((g) => g.id === selected) ?? generals[0]!;
+export function GeneralsScreen({ roster }: Props) {
+  // Owned generals first, then the rest.
+  const list = [...generals].sort((a, b) => Number(b.id in roster) - Number(a.id in roster));
+  const [index, setIndex] = useState<number | null>(null);
+  const ownedCount = generals.filter((g) => g.id in roster).length;
+
+  if (index !== null) {
+    const g = list[index]!;
+    return (
+      <Detail
+        key={g.id}
+        g={g}
+        breakthrough={roster[g.id]}
+        onPrev={() => setIndex((index - 1 + list.length) % list.length)}
+        onNext={() => setIndex((index + 1) % list.length)}
+        onClose={() => setIndex(null)}
+      />
+    );
+  }
 
   return (
-    <section className="placeholder-screen">
-      <div className="roster-layout">
-        <div className="roster-grid">
-          {generals.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              className={`roster-card${g.id === selected ? ' is-selected' : ''}${g.id in roster ? '' : ' is-locked'}`}
-              style={{ '--phase': PHASE_COLORS[g.phase].main } as CSSProperties}
-              onClick={() => setSelected(g.id)}
-            >
-              <GeneralArt id={g.id} variant="chibi" className="rc-figure" />
-              <span className="rc-name">{g.name}</span>
-              <Stars n={g.stars} />
+    <section className="roster">
+      <p className="roster-count">{t.owned(ownedCount, generals.length)}</p>
+      <div className="roster-cards">
+        {list.map((g, i) => {
+          const owned = g.id in roster;
+          return (
+            <button key={g.id} type="button" className={`roster-tile${owned ? '' : ' is-locked'}`} onClick={() => setIndex(i)}>
+              <GeneralArt id={g.id} variant="card" />
+              {owned && roster[g.id]! > 0 && <span className="roster-bt">+{roster[g.id]}</span>}
             </button>
-          ))}
-        </div>
-        <GeneralDetail key={current.id} g={current} breakthrough={roster[current.id]} />
+          );
+        })}
       </div>
     </section>
   );

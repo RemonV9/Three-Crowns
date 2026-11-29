@@ -29,3 +29,6 @@ export const newGameConfig = {
   /** Banner Seals for winning the test skirmish (missions replace this in step 10). */
   skirmishReward: 3,
 };
+
+/** Weights for the single 'Power' number shown on cards and the sortie panel. */
+export const powerWeights = { hp: 0.1, attack: 2, defense: 1.5, speed: 1 };

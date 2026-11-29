@@ -4,6 +4,7 @@ import { generalsById } from '../../data/generals';
 import type { WeaponType } from '../../engine/types';
 import { UnitFigure } from '../battle/UnitFigure';
 import { PHASE_COLORS } from '../theme';
+import { CardBackdrop, CardFrame, KingdomEmblem, PhaseIcon } from './CardParts';
 import { Bust, BustPropBack, BustPropFront, ChibiBody, ChibiWeapon } from './body';
 import { Face, Features, HairBack, HairFront, HeadBack, HeadFront, type Expression } from './head';
 
@@ -90,10 +91,10 @@ export function GeneralArt({ id, variant, expression = 'neutral', className, sty
       .map((w) => w[0])
       .join('');
     return (
-      <svg viewBox="0 0 200 220" className={`general-art art-${variant} ${cls}`} style={style}>
-        <rect width="200" height="220" rx={variant === 'card' ? 14 : 0} fill={colors.dark} />
-        <circle cx="100" cy="110" r="64" fill={colors.main} />
-        <text x="100" y="128" textAnchor="middle" fontSize="52" fill="#fff" fontFamily="Georgia, serif">
+      <svg viewBox={variant === 'card' ? '0 0 240 320' : '0 0 200 220'} className={`general-art art-${variant} ${cls}`} style={style}>
+        <rect width="240" height="320" rx={variant === 'card' ? 14 : 0} fill={colors.dark} />
+        <circle cx="110" cy="130" r="64" fill={colors.main} />
+        <text x="110" y="148" textAnchor="middle" fontSize="52" fill="#fff" fontFamily="Georgia, serif">
           {initials}
         </text>
       </svg>
@@ -117,22 +118,28 @@ export function GeneralArt({ id, variant, expression = 'neutral', className, sty
   }
 
   return (
-    <svg viewBox="0 0 200 220" className={`general-art art-card ${cls}`} style={style}>
+    <svg viewBox="0 0 240 320" className={`general-art art-card ${cls}`} style={style}>
       <defs>
-        <radialGradient id={`${uid}-bg`} cx="50%" cy="35%" r="75%">
-          <stop offset="0" stopColor={colors.light} stopOpacity="0.9" />
-          <stop offset="0.45" stopColor={colors.main} />
-          <stop offset="1" stopColor={colors.dark} />
-        </radialGradient>
         <clipPath id={`${uid}-card`}>
-          <rect x="0" y="0" width="200" height="220" rx="14" />
+          <rect x="3" y="3" width="234" height="314" rx="10" />
         </clipPath>
       </defs>
       <g clipPath={`url(#${uid}-card)`}>
-        <rect width="200" height="220" fill={`url(#${uid}-bg)`} />
-        <PortraitLayers a={a} weapon={weapon} expression={expression} uid={uid} />
+        {general && <CardBackdrop kingdom={general.kingdom} phase={phase} uid={uid} />}
+        <g transform="translate(-5 30) scale(1.25)">
+          <PortraitLayers a={a} weapon={weapon} expression={expression} uid={uid} />
+        </g>
+        <rect x="0" y="270" width="240" height="50" fill="url(#card-fade)" />
       </g>
-      <rect x="2" y="2" width="196" height="216" rx="13" fill="none" stroke="#e8c26a" strokeWidth="4" />
+      <defs>
+        <linearGradient id="card-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <CardFrame name={general?.name ?? ''} stars={general?.stars ?? 3} uid={uid} />
+      <PhaseIcon phase={phase} size={36} x={12} y={12} />
+      {general && <KingdomEmblem kingdom={general.kingdom} x={198} y={278} />}
     </svg>
   );
 }

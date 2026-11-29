@@ -388,3 +388,76 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   .frame-btn { min-width: 64px; padding: 4px 10px; font-size: 13px; }
   .frame-bar h2 { padding: 3px 0; }
 }
+
+/* ---------- Generals: card roster and detail sheet ---------- */
+.roster-count { margin: 0 0 8px; color: var(--gold); text-align: center; font-size: 14px; }
+.roster-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+.roster-tile { position: relative; padding: 0; background: none; border: none; transition: transform 90ms; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); }
+.roster-tile:active { transform: scale(0.95); }
+.roster-tile svg { display: block; width: 100%; height: auto; }
+.roster-tile.is-locked svg { filter: grayscale(1) brightness(0.45); }
+.roster-bt { position: absolute; top: 6px; right: 6px; padding: 0 6px; border-radius: 8px; background: #6b2a8a; color: #fff; font-size: 12px; font-weight: bold; border: 1px solid #e6c8ff; }
+
+.gdx { position: relative; display: grid; grid-template-columns: minmax(180px, 300px) 32px minmax(0, 1fr) 32px; gap: 10px; align-items: start; padding-top: 34px; }
+.gdx-close { position: absolute; top: 0; left: 0; }
+.gdx-card svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)); }
+.gdx-expressions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.gdx-expressions .btn-small { min-width: 0; min-height: 26px; padding: 2px; font-size: 11px; }
+.gdx-arrow {
+  align-self: center;
+  height: 64px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--gold);
+  background: rgba(20, 10, 8, 0.7);
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
+}
+.gdx-sheet {
+  padding: 14px 16px;
+  color: #3a2416;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.5), transparent 60%),
+    linear-gradient(#f3e6c8, #e2cfa4);
+  border: 3px solid #b8904a;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(140, 100, 50, 0.25);
+}
+.gdx-head { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(120, 80, 40, 0.35); }
+.gdx-head h3 { margin: 0; font-size: 24px; color: #4a1a10; }
+.gdx-head p { margin: 0; font-style: italic; color: #8a5a2a; }
+.gdx-main { display: grid; grid-template-columns: minmax(90px, 140px) 1fr; gap: 12px; align-items: center; margin: 10px 0; }
+.gdx-chibi { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gdx-chibi svg { display: block; width: 100%; height: auto; }
+.gdx-tags { font-size: 12px; color: #6a4a2a; text-align: center; }
+.gdx-stats { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.gdx-row { display: flex; align-items: stretch; border-radius: 6px; overflow: hidden; background: rgba(90, 60, 30, 0.12); }
+.gdx-row dt {
+  width: 96px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.gdx-row dd { flex: 1; margin: 0; padding: 3px 10px; text-align: right; font-size: 17px; color: #2a160c; font-variant-numeric: tabular-nums; }
+.gdx-row.is-power dt { background: linear-gradient(#7a4aa8, #4e2a78); }
+.gdx-row.is-power dd { font-size: 20px; font-weight: bold; }
+.gdx-row.is-hp dt { background: linear-gradient(#3a9a5a, #24683a); }
+.gdx-row.is-atk dt { background: linear-gradient(#c0392b, #8a1f18); }
+.gdx-row.is-def dt { background: linear-gradient(#3a6ab8, #234a8a); }
+.gdx-row.is-spd dt { background: linear-gradient(#2a9a9a, #1a6a6a); }
+.gdx-row.is-chg dt { background: linear-gradient(#b8902a, #7a5a14); }
+.gdx-row.is-bt dt { background: linear-gradient(#c0682a, #8a4414); }
+.gdx-note { margin: 4px 0; font-size: 13px; color: #8a3a14; }
+.gdx-block { margin-top: 8px; }
+.gdx-block h4 { margin: 0 0 2px; font-size: 14px; color: #7a2a14; }
+.gdx-block p { margin: 0; font-size: 13px; line-height: 1.45; }
+.gdx-bio { color: #5a4030; }
+.gdx-quote { font-style: italic; }
+@media (max-width: 760px) {
+  .gdx { grid-template-columns: 1fr; }
+  .gdx-arrow { display: none; }
+}
