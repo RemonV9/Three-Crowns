@@ -228,6 +228,7 @@ tests/       tests voor alles in engine/
 - **Getallen staan in data/config**, niet verspreid door de code, zodat balanceren makkelijk is.
 - **Het hele spel is in het Engels**: code, namen en alle spelteksten. Er komt geen Nederlandse versie. Gebruik de Engelse namen uit sectie 13. Zet zichtbare tekst toch bij elkaar (bijvoorbeeld `src/data/strings.ts`) zodat teksten makkelijk te vinden en aan te passen zijn.
 - **Werk in kleine stappen** en laat na elke stap iets speelbaars of testbaars achter. Commit na elke stap.
+- **Direct naar `main` pushen mag** (toestemming van de ontwikkelaar): geen pull requests nodig. Push pas als `npm test` en `npm run build` lokaal slagen; elke push naar `main` wordt automatisch gepubliceerd op GitHub Pages.
 - Bij twijfel over ontwerp: stel 2–3 opties voor en vraag, en verzin geen grote systemen zelf.
 
 ---
