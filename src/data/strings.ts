@@ -7,6 +7,7 @@ export const strings = {
     start: 'Begin',
     version: 'v0.1 — prototype',
   },
+  rotateNotice: 'Turn your device sideways to play.',
   nav: {
     heartstead: 'Heartstead',
     battle: 'Battle',
