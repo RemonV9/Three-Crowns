@@ -1,0 +1,95 @@
+import { useState, type CSSProperties } from 'react';
+import { generals, type General } from '../../data/generals';
+import { strings } from '../../data/strings';
+import type { Stats } from '../../engine/types';
+import { UnitFigure } from '../battle/UnitFigure';
+import { PHASE_COLORS } from '../theme';
+
+const STAT_KEYS: (keyof Stats)[] = ['hp', 'attack', 'defense', 'speed', 'chargeRate'];
+
+function Stars({ n }: { n: number }) {
+  return <span className="stars">{'★'.repeat(n)}</span>;
+}
+
+function GeneralDetail({ g }: { g: General }) {
+  const t = strings.roster;
+  const color = PHASE_COLORS[g.phase];
+  return (
+    <article className="general-detail panel" style={{ '--phase': color.main } as CSSProperties}>
+      <div className="gd-head">
+        <div className="gd-figure">
+          <UnitFigure phase={g.phase} weapon={g.weapon} side="player" />
+        </div>
+        <div>
+          <Stars n={g.stars} />
+          <h3>{g.name}</h3>
+          <p className="gd-title">{g.title}</p>
+          <div className="gd-tags">
+            <span className={`tag kingdom-${g.kingdom}`}>{strings.kingdomNames[g.kingdom]}</span>
+            <span className="tag" style={{ borderColor: color.main, color: color.light }}>
+              {strings.phaseNames[g.phase]}
+            </span>
+            <span className="tag">{strings.weaponNames[g.weapon]}</span>
+          </div>
+          {!g.inGacha && <p className="gd-note">{t.storyOnly}</p>}
+        </div>
+      </div>
+      <dl className="gd-stats">
+        {STAT_KEYS.map((k) => (
+          <div key={k}>
+            <dt>{t.stats[k]}</dt>
+            <dd>{k === 'chargeRate' ? `×${g.stats[k]}` : g.stats[k]}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="gd-block">
+        <h4>
+          {t.stratagem}: <span style={{ color: color.light }}>{g.stratagem.name}</span>
+        </h4>
+        <p>{g.stratagemText}</p>
+      </section>
+      <section className="gd-block">
+        <p className="gd-bio">{g.bio}</p>
+      </section>
+      <section className="gd-block">
+        <h4>
+          {t.proposal}: {g.cityProposal.building}
+        </h4>
+        <p className="gd-quote">{g.cityProposal.pitch}</p>
+      </section>
+    </article>
+  );
+}
+
+export function GeneralsScreen() {
+  const [selected, setSelected] = useState(generals[0]!.id);
+  const current = generals.find((g) => g.id === selected) ?? generals[0]!;
+
+  return (
+    <section className="placeholder-screen">
+      <header className="scroll-header">
+        <h2>{strings.screens.generals.title}</h2>
+      </header>
+      <div className="roster-layout">
+        <div className="roster-grid">
+          {generals.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={`roster-card${g.id === selected ? ' is-selected' : ''}`}
+              style={{ '--phase': PHASE_COLORS[g.phase].main } as CSSProperties}
+              onClick={() => setSelected(g.id)}
+            >
+              <span className="rc-figure">
+                <UnitFigure phase={g.phase} weapon={g.weapon} side="player" />
+              </span>
+              <span className="rc-name">{g.name}</span>
+              <Stars n={g.stars} />
+            </button>
+          ))}
+        </div>
+        <GeneralDetail g={current} />
+      </div>
+    </section>
+  );
+}

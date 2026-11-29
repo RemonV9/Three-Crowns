@@ -34,6 +34,26 @@ export const strings = {
     stunned: 'Stunned!',
     reflected: 'Reflected!',
   },
+  roster: {
+    stratagem: 'Stratagem',
+    proposal: 'Proposes for Heartstead',
+    storyOnly: 'Joins through the story, not the Banner',
+    stats: { hp: 'HP', attack: 'Attack', defense: 'Defense', speed: 'Speed', chargeRate: 'Stratagem charge' },
+  },
+  kingdomNames: {
+    heartstead: 'Heartstead',
+    jade: 'Jade Kingdom',
+    river: 'River Kingdom',
+    mountain: 'Mountain Kingdom',
+  },
+  phaseNames: { wood: 'Wood', fire: 'Fire', earth: 'Earth', metal: 'Metal', water: 'Water' },
+  weaponNames: {
+    halberd: 'Halberd',
+    cavalry: 'Cavalry',
+    shield: 'Shield',
+    crossbow: 'Crossbow',
+    strategist: 'Strategist',
+  },
   statusNames: {
     burning: 'Burning',
     stunned: 'Stunned',
@@ -63,7 +83,7 @@ export const strings = {
     },
     generals: {
       title: 'Generals',
-      placeholder: 'Your roster of generals and their Bonds. Arrives in step 4.',
+      placeholder: '',
     },
   },
 } as const;

@@ -165,3 +165,48 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   50%, 75% { transform: rotate(-90deg); }
   100% { transform: rotate(0deg); }
 }
+
+/* Generals roster */
+.roster-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.roster-card {
+  --phase: #888;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.35));
+  border: 1px solid #4a3a2a;
+  border-bottom: 3px solid var(--phase);
+  border-radius: 8px;
+  transition: transform 90ms, border-color 120ms, box-shadow 120ms;
+}
+.roster-card:active { transform: scale(0.95); }
+.roster-card.is-selected { border-color: var(--gold); box-shadow: 0 0 12px rgba(232, 194, 106, 0.45); border-bottom-color: var(--phase); }
+.rc-figure { width: 64px; }
+.rc-name { font-size: 13px; white-space: nowrap; }
+.stars { color: var(--gold); font-size: 12px; letter-spacing: 1px; }
+
+.general-detail { --phase: #888; color: var(--text); border-top: 3px solid var(--phase); }
+.gd-head { display: flex; gap: 16px; align-items: center; }
+.gd-figure { width: 96px; flex: none; }
+.gd-head h3 { margin: 2px 0 0; font-size: 26px; color: var(--parchment); }
+.gd-title { margin: 0 0 6px !important; color: var(--gold); font-style: italic; }
+.gd-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { padding: 2px 8px; border: 1px solid var(--gold-dim); border-radius: 12px; font-size: 12px; color: var(--text-dim); }
+.kingdom-jade { border-color: var(--jade); color: #9fe3c6; }
+.kingdom-river { border-color: var(--river); color: #9fbfff; }
+.kingdom-mountain { border-color: var(--mountain); color: #f0a988; }
+.kingdom-heartstead { border-color: var(--gold); color: var(--gold); }
+.gd-note { margin-top: 6px !important; font-size: 12px; color: var(--earth); }
+.gd-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 4px; }
+.gd-stats div { text-align: center; padding: 6px 2px; background: rgba(0, 0, 0, 0.3); border-radius: 6px; }
+.gd-stats dt { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+.gd-stats dd { margin: 2px 0 0; font-size: 16px; color: var(--parchment); font-variant-numeric: tabular-nums; }
+.gd-block { margin-top: 12px; }
+.gd-block h4 { margin: 0 0 4px; font-size: 14px; color: var(--gold); }
+.gd-block p { margin: 0; color: var(--text); line-height: 1.5; font-size: 14px; }
+.gd-bio { color: var(--text-dim) !important; }
+.gd-quote { font-style: italic; }
+@media (max-width: 760px) { .roster-layout { grid-template-columns: 1fr; } }
