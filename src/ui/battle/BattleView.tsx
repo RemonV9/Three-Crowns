@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { battleTiming } from '../../data/battleTiming';
 import { strings } from '../../data/strings';
 import { Battle } from '../../engine/battle';
-import type { BattleEvent, StatusType, UnitSpec } from '../../engine/types';
+import type { BattleEvent, StatusType, Unit, UnitSpec } from '../../engine/types';
 import { PHASE_COLORS } from '../theme';
 import { lungePosition, slotPosition, type Point } from './layout';
 import { StatusIcon } from './StatusIcon';
@@ -39,7 +39,29 @@ interface Banner {
   side: 'player' | 'enemy';
   color: string;
   text: string;
+  /** Who is shown in the cut-in: a general id, or an enemy unit's look. */
+  portraits: { id: string; phase: Unit['phase']; weapon: Unit['weapon']; general: boolean }[];
 }
+
+type Pose = 'attack' | 'shoot' | 'cast' | 'cheer';
+
+interface Projectile {
+  id: number;
+  kind: 'bolt' | 'orb';
+  from: Point;
+  to: Point;
+  color: string;
+  angle: number;
+}
+
+interface Slash {
+  id: number;
+  uid: string;
+  color: string;
+  dir: number;
+}
+
+const RANGED = new Set(['crossbow', 'strategist']);
 
 function snapshot(battle: Battle): Record<string, UnitView> {
   const view: Record<string, UnitView> = {};
@@ -98,6 +120,10 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
   const [hits, setHits] = useState<Record<string, number>>({});
   const [floats, setFloats] = useState<Float[]>([]);
   const [sparks, setSparks] = useState<{ id: number; uid: string; color: string; big: boolean }[]>([]);
+  const [poses, setPoses] = useState<Record<string, Pose>>({});
+  const [projectiles, setProjectiles] = useState<Projectile[]>([]);
+  const [slashes, setSlashes] = useState<Slash[]>([]);
+  const [cheering, setCheering] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null);
   const [shake, setShake] = useState(0);
@@ -164,12 +190,35 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
 
     const hit = (uid: string) => setHits((h) => ({ ...h, [uid]: (h[uid] ?? 0) + 1 }));
 
+    const pose = (uid: string, p: Pose, ms: number) => {
+      setPoses((ps) => ({ ...ps, [uid]: p }));
+      later(() => setPoses((ps) => (ps[uid] === p ? Object.fromEntries(Object.entries(ps).filter(([k]) => k !== uid)) : ps)), ms);
+    };
+
+    const shoot = (source: Unit, targetUid: string) => {
+      const from = positions[source.uid]!;
+      const to = positions[targetUid]!;
+      const id = nextId.current++;
+      const kind = source.weapon === 'crossbow' ? 'bolt' : 'orb';
+      // Field is ~16:9, so scale the % vector before taking the angle.
+      const angle = (Math.atan2((to.y - from.y) * 9, (to.x - from.x) * 16) * 180) / Math.PI;
+      setProjectiles((pr) => [...pr, { id, kind, from: { x: from.x, y: from.y - 9 }, to: { x: to.x, y: to.y - 9 }, color: PHASE_COLORS[source.phase].light, angle }]);
+      later(() => setProjectiles((pr) => pr.filter((x) => x.id !== id)), T.projectile);
+    };
+
+    const slash = (source: Unit | undefined, targetUid: string) => {
+      const id = nextId.current++;
+      setSlashes((sl) => [...sl, { id, uid: targetUid, color: source ? PHASE_COLORS[source.phase].light : '#fff', dir: source?.side === 'enemy' ? -1 : 1 }]);
+      later(() => setSlashes((sl) => sl.filter((x) => x.id !== id)), 300);
+    };
+
     const showDamage = (e: Extract<BattleEvent, { type: 'damage' }>) => {
       hit(e.target);
       const sparkId = nextId.current++;
       const src = battle.units.find((u) => u.uid === e.source);
       setSparks((sp) => [...sp, { id: sparkId, uid: e.target, color: src ? PHASE_COLORS[src.phase].light : '#fff', big: e.crit }]);
       later(() => setSparks((sp) => sp.filter((x) => x.id !== sparkId)), 520);
+      if (src && !RANGED.has(src.weapon) && !e.reflectedFrom) slash(src, e.target);
       if (e.reflectedFrom) float(e.reflectedFrom, strings.battle.reflected, 'status');
       if (e.absorbed > 0) float(e.target, `(${e.absorbed})`, 'absorb');
       if (e.amount > 0 || e.absorbed === 0) {
@@ -237,11 +286,20 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
             setActive(e.unit);
             break;
           case 'attack': {
-            const from = positions[e.source]!;
-            const to = positions[e.target]!;
-            const p = lungePosition(from, to);
-            setOffsets((o) => ({ ...o, [e.source]: { x: p.x - from.x, y: p.y - from.y } }));
-            await sleep(T.lunge);
+            const source = battle.unit(e.source);
+            if (RANGED.has(source.weapon)) {
+              pose(e.source, source.weapon === 'crossbow' ? 'shoot' : 'cast', T.projectile + 120);
+              await sleep(source.weapon === 'crossbow' ? 60 : 140);
+              shoot(source, e.target);
+              await sleep(T.projectile);
+            } else {
+              const from = positions[e.source]!;
+              const to = positions[e.target]!;
+              const p = lungePosition(from, to);
+              setOffsets((o) => ({ ...o, [e.source]: { x: p.x - from.x, y: p.y - from.y } }));
+              pose(e.source, 'attack', T.lunge + T.hit);
+              await sleep(T.lunge);
+            }
             break;
           }
           case 'damage':
@@ -268,7 +326,16 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
             setActive(e.source);
             patch(e.source, { meter: 0 });
             setFlash({ id: nextId.current++, color: colors.main });
-            setBanner({ id: nextId.current++, caster: caster.name, name: e.name, side: caster.side, color: colors.main, text: colors.light });
+            setBanner({
+              id: nextId.current++,
+              caster: caster.name,
+              name: e.name,
+              side: caster.side,
+              color: colors.main,
+              text: colors.light,
+              portraits: [{ id: caster.id, phase: caster.phase, weapon: caster.weapon, general: !!generalsById[caster.id] }],
+            });
+            pose(e.source, 'cast', T.stratagemIntro + T.stratagemImpact);
             pendingRef.current = pendingRef.current.filter((u) => u !== e.source);
             setQueued([...pendingRef.current]);
             await sleep(T.stratagemIntro);
@@ -282,7 +349,18 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
             break;
           case 'oath': {
             setFlash({ id: nextId.current++, color: '#f7a8c4' });
-            setBanner({ id: nextId.current++, caster: oath?.name ?? '', name: e.name, side: 'player', color: '#f28ab0', text: '#ffe6ef' });
+            setBanner({
+              id: nextId.current++,
+              caster: oath?.name ?? '',
+              name: e.name,
+              side: 'player',
+              color: '#f28ab0',
+              text: '#ffe6ef',
+              portraits: battle
+                .side('player')
+                .filter((u) => oath?.members.includes(u.id) && u.hp > 0)
+                .map((u) => ({ id: u.id, phase: u.phase, weapon: u.weapon, general: true })),
+            });
             oathRef.current = false;
             setOathQueued(false);
             await sleep(T.stratagemIntro * 1.3);
@@ -338,6 +416,13 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
           setStartBanner(null);
         }
         setActive(null);
+        if (battle.outcome === 'victory') {
+          setCheering(true);
+          setStartBanner(strings.battle.victory);
+          await wait(1500);
+        } else {
+          await wait(700);
+        }
         onCompleteRef.current({
           won: battle.outcome === 'victory',
           anyFell: battle.anyFell,
@@ -400,7 +485,9 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
           return (
             <div
               key={u.uid}
-              className={`bf-unit side-${u.side}${v.down ? ' is-down' : ''}${active === u.uid ? ' is-active' : ''}${ready ? ' is-ready' : ''}`}
+              className={`bf-unit side-${u.side}${v.down ? ' is-down' : ''}${active === u.uid ? ' is-active' : ''}${ready ? ' is-ready' : ''}${
+                poses[u.uid] ? ` pose-${poses[u.uid]}` : cheering && u.side === 'player' && !v.down ? ' pose-cheer' : ''
+              }`}
               style={{ left: `${base.x + off.x}%`, top: `${base.y + off.y}%`, zIndex: Math.round(base.y) }}
               onClick={() => u.side === 'player' && requestStratagem(u.uid)}
             >
@@ -414,16 +501,32 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
                   <span style={{ width: `${(v.hp / v.maxHp) * 100}%` }} />
                 </div>
               </div>
-              <div
-                className="bf-figure"
-                style={{ animationName: hitCount ? (hitCount % 2 ? 'hit-a' : 'hit-b') : 'none' }}
-              >
-                {u.side === 'player' && generalsById[u.id] ? (
-                  <GeneralArt id={u.id} variant="chibi" expression={v.down ? 'sad' : 'neutral'} />
-                ) : (
-                  <UnitFigure phase={u.phase} weapon={u.weapon} side={u.side} />
-                )}
+              <div className="bf-pose">
+                <div className="bf-idle" style={{ animationDelay: `${-((u.slot * 0.37 + (u.row === 'back' ? 0.5 : 0)) % 1.6)}s` }}>
+                  <div
+                    className="bf-figure"
+                    style={{ animationName: hitCount ? (hitCount % 2 ? 'hit-a' : 'hit-b') : 'none' }}
+                  >
+                    {u.side === 'player' && generalsById[u.id] ? (
+                      <GeneralArt
+                        id={u.id}
+                        variant="chibi"
+                        expression={v.down ? 'sad' : cheering ? 'happy' : poses[u.uid] === 'attack' || poses[u.uid] === 'cast' ? 'angry' : 'neutral'}
+                      />
+                    ) : (
+                      <UnitFigure phase={u.phase} weapon={u.weapon} side={u.side} />
+                    )}
+                  </div>
+                </div>
               </div>
+              {slashes
+                .filter((sl) => sl.uid === u.uid)
+                .map((sl) => (
+                  <svg key={sl.id} className="slash" viewBox="-50 -50 100 100" style={{ '--dir': sl.dir } as CSSProperties} aria-hidden>
+                    <path d="M-38 -26 Q4 -10 36 30" stroke={sl.color} strokeWidth="9" fill="none" strokeLinecap="round" />
+                    <path d="M-38 -26 Q4 -10 36 30" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
+                  </svg>
+                ))}
               {(u.side === 'enemy' || !generalsById[u.id]) && <div className="bf-name">{u.name}</div>}
               {sparks
                 .filter((sp) => sp.uid === u.uid)
@@ -453,11 +556,43 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
           );
         })}
 
+        {projectiles.map((pr) => (
+          <span
+            key={pr.id}
+            className={`projectile is-${pr.kind}`}
+            style={
+              {
+                '--fx': `${pr.from.x}%`,
+                '--fy': `${pr.from.y}%`,
+                '--tx': `${pr.to.x}%`,
+                '--ty': `${pr.to.y}%`,
+                '--angle': `${pr.angle}deg`,
+                '--glow': pr.color,
+              } as CSSProperties
+            }
+            aria-hidden
+          />
+        ))}
         {flash && <div key={flash.id} className="bf-flash" style={{ background: flash.color }} />}
         {banner && (
-          <div key={banner.id} className={`bf-banner side-${banner.side}`} style={{ borderColor: banner.color }}>
-            <small>{banner.caster}</small>
-            <strong style={{ color: banner.text, textShadow: `0 0 14px ${banner.color}, 0 2px 0 #000` }}>{banner.name}</strong>
+          <div key={banner.id} className={`cutin side-${banner.side}`} style={{ '--band': banner.color } as CSSProperties} aria-live="polite">
+            <div className="cutin-band" />
+            <div className="cutin-lines" />
+            <div className={`cutin-portraits count-${banner.portraits.length}`}>
+              {banner.portraits.map((p, i) => (
+                <div key={p.id} className="cutin-portrait" style={{ animationDelay: `${i * 70}ms` }}>
+                  {p.general ? (
+                    <GeneralArt id={p.id} variant="portrait" expression="angry" />
+                  ) : (
+                    <UnitFigure phase={p.phase} weapon={p.weapon} side="enemy" />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="cutin-text">
+              <small>{banner.caster}</small>
+              <strong style={{ color: banner.text, textShadow: `0 0 16px ${banner.color}, 0 3px 0 #000` }}>{banner.name}</strong>
+            </div>
           </div>
         )}
         {startBanner && (

@@ -345,3 +345,133 @@
 .sparks.is-big i { width: 9px; height: 9px; margin: -4.5px; animation-name: spark-big; }
 @keyframes spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(4px) scale(1.2); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(36px) scale(0.3); } }
 @keyframes spark-big { 0% { opacity: 1; transform: rotate(var(--a)) translateX(6px) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(64px) scale(0.3); } }
+
+/* ---------- Battle animations ---------- */
+.bf-unit { --dir: 1; }
+.bf-unit.side-enemy { --dir: -1; }
+.bf-pose, .bf-idle { width: 100%; transform-origin: 50% 100%; }
+.bf-idle { animation: idle-breathe 1.6s ease-in-out infinite; }
+.bf-unit.is-down .bf-idle { animation: none; }
+.bf-unit.is-down .bf-pose { transform: rotate(calc(var(--dir) * -78deg)) translateY(10%); transition: transform 420ms ease-in; }
+.bf-unit.is-down { opacity: 0.35; }
+.bf-unit.pose-attack .bf-pose { animation: pose-attack calc(360ms / var(--spd)) ease-out; }
+.bf-unit.pose-shoot .bf-pose { animation: pose-shoot calc(300ms / var(--spd)) ease-out; }
+.bf-unit.pose-cast .bf-pose { animation: pose-cast calc(500ms / var(--spd)) ease-in-out; }
+.bf-unit.pose-cast .bf-figure { filter: drop-shadow(0 0 10px #fff6c8) drop-shadow(0 0 18px rgba(255, 220, 120, 0.7)); }
+.bf-unit.pose-cheer .bf-pose { animation: pose-cheer 520ms ease-in-out infinite; }
+
+.projectile {
+  position: absolute;
+  left: var(--fx);
+  top: var(--fy);
+  z-index: 180;
+  pointer-events: none;
+  animation: fly calc(230ms / var(--spd)) linear forwards;
+}
+.projectile.is-bolt {
+  width: 42px;
+  height: 4px;
+  margin: -2px 0 0 -21px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #d9c08a 30%, #fff 92%);
+  box-shadow: 0 0 8px var(--glow);
+  transform: rotate(var(--angle));
+}
+.projectile.is-orb {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 25%, var(--glow) 55%, transparent 72%);
+  box-shadow: 0 0 18px var(--glow), 0 0 36px var(--glow);
+}
+.slash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120%;
+  margin: -60% 0 0 -60%;
+  pointer-events: none;
+  z-index: 160;
+  transform: scaleX(var(--dir));
+  animation: slash calc(260ms / var(--spd)) ease-out forwards;
+  filter: drop-shadow(0 0 6px #fff);
+}
+
+/* Stratagem cut-in */
+.cutin { position: absolute; inset: 0; z-index: 320; pointer-events: none; overflow: hidden; }
+.cutin-band {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 22%;
+  height: 46%;
+  background: linear-gradient(90deg, rgba(10, 6, 8, 0.15), rgba(10, 6, 8, 0.88) 18%, rgba(10, 6, 8, 0.88) 82%, rgba(10, 6, 8, 0.15));
+  border-top: 4px solid var(--band);
+  border-bottom: 4px solid var(--band);
+  transform: skewY(-6deg);
+  animation: cutin-band calc(1000ms / var(--spd)) ease-out both;
+}
+.cutin-lines {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 22%;
+  height: 46%;
+  transform: skewY(-6deg);
+  background: repeating-linear-gradient(0deg, transparent 0 14px, rgba(255, 255, 255, 0.14) 14px 16px);
+  animation: cutin-lines 300ms linear infinite;
+  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+}
+.cutin-portraits {
+  position: absolute;
+  top: 8%;
+  height: 72%;
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+}
+.cutin.side-player .cutin-portraits { left: 4%; }
+.cutin.side-enemy .cutin-portraits { right: 4%; flex-direction: row-reverse; }
+.cutin-portrait {
+  height: 100%;
+  aspect-ratio: 200 / 220;
+  margin-right: -6%;
+  filter: drop-shadow(0 0 16px var(--band)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+  animation: cutin-portrait calc(1000ms / var(--spd)) cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cutin.side-enemy .cutin-portrait { animation-name: cutin-portrait-r; aspect-ratio: 64 / 80; }
+.cutin-portrait svg { display: block; width: 100%; height: 100%; }
+.cutin-portraits.count-2 .cutin-portrait { height: 74%; margin-right: -12%; }
+.cutin-portraits.count-3 .cutin-portrait { height: 60%; margin-right: -16%; }
+.cutin-portraits.count-3 .cutin-portrait:nth-child(2) { height: 68%; z-index: 1; }
+.cutin-text {
+  position: absolute;
+  top: 36%;
+  display: flex;
+  flex-direction: column;
+  max-width: 60%;
+  animation: cutin-text calc(1000ms / var(--spd)) ease-out both;
+}
+.cutin.side-player .cutin-text { right: 6%; align-items: flex-end; text-align: right; }
+.cutin.side-enemy .cutin-text { left: 6%; align-items: flex-start; }
+.cutin-text small { color: #fff6e0; font-size: clamp(12px, 2.6vh, 18px); letter-spacing: 0.12em; }
+.cutin-text strong { font-size: clamp(24px, 7vh, 56px); letter-spacing: 0.04em; line-height: 1.05; font-style: italic; }
+
+@keyframes idle-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.975); } }
+@keyframes pose-attack {
+  0% { transform: none; }
+  30% { transform: rotate(calc(var(--dir) * -10deg)) scale(1.05); }
+  55% { transform: rotate(calc(var(--dir) * 16deg)) translateX(calc(var(--dir) * 8%)); }
+  100% { transform: none; }
+}
+@keyframes pose-shoot { 0% { transform: none; } 25% { transform: translateX(calc(var(--dir) * -10%)) rotate(calc(var(--dir) * -4deg)); } 100% { transform: none; } }
+@keyframes pose-cast { 0%, 100% { transform: none; } 40% { transform: translateY(-10%) scale(1.06); } }
+@keyframes pose-cheer { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-18%) rotate(calc(var(--dir) * 4deg)); } }
+@keyframes fly { from { left: var(--fx); top: var(--fy); } to { left: var(--tx); top: var(--ty); } }
+@keyframes slash { 0% { opacity: 0; transform: scaleX(var(--dir)) scale(0.4) rotate(-20deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: scaleX(var(--dir)) scale(1.15) rotate(8deg); } }
+@keyframes cutin-band { 0% { transform: skewY(-6deg) scaleY(0); opacity: 0; } 15% { transform: skewY(-6deg) scaleY(1); opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cutin-lines { from { background-position: 0 0; } to { background-position: 0 32px; } }
+@keyframes cutin-portrait { 0% { transform: translateX(-60%); opacity: 0; } 20% { transform: translateX(0); opacity: 1; } 80% { transform: translateX(4%); opacity: 1; } 100% { transform: translateX(10%); opacity: 0; } }
+@keyframes cutin-portrait-r { 0% { transform: translateX(60%); opacity: 0; } 20% { transform: translateX(0); opacity: 1; } 80% { transform: translateX(-4%); opacity: 1; } 100% { transform: translateX(-10%); opacity: 0; } }
+@keyframes cutin-text { 0% { opacity: 0; transform: translateX(calc(var(--dir, 1) * 40px)); } 25% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }

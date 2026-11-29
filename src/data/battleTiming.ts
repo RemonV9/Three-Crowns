@@ -10,9 +10,10 @@ export const battleTiming = {
   burn: 260,
   stunned: 380,
   defeated: 220,
-  stratagemIntro: 750, // flash + name banner
+  stratagemIntro: 1000, // flash + cut-in with portrait
   stratagemImpact: 650, // all hits land at once
   float: 900, // floating numbers
   waveGap: 700, // pause after a wave is cleared
+  projectile: 230, // bolt or orb flying to its target
   speeds: [1, 2, 3] as const,
 };
