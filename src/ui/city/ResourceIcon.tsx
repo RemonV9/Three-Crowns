@@ -34,6 +34,15 @@ export function ResourceIcon({ id, size = 20, x, y }: { id: ProductId; size?: nu
           <circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff3b0" strokeWidth="0.8" opacity="0.7" />
         </svg>
       );
+    case 'gifts':
+      return (
+        <svg {...common}>
+          <rect x="4" y="10" width="16" height="11" rx="1.5" fill="#d9608a" stroke="#7a1f40" strokeWidth="1" />
+          <rect x="3" y="7" width="18" height="4" rx="1" fill="#f28ab0" stroke="#7a1f40" strokeWidth="1" />
+          <rect x="10.8" y="7" width="2.4" height="14" fill="#ffd45a" />
+          <path d="M12 7 C9 3 5 4 7 7 Z M12 7 C15 3 19 4 17 7 Z" fill="#ffd45a" stroke="#9c7f3c" strokeWidth="0.8" />
+        </svg>
+      );
     case 'seals':
       return (
         <svg {...common}>

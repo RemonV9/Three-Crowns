@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { buildingOrder, buildings, cityConfig, type BuildingId, type Cost, type ResourceId } from '../../data/buildings';
 import { strings } from '../../data/strings';
 import {
@@ -19,7 +19,13 @@ import { bondConfig } from '../../data/bond';
 import { getGeneral } from '../../data/generals';
 import { formatDuration, formatRate } from './format';
 import { ResourceIcon } from './ResourceIcon';
-import { TownScene, type Plop } from './TownScene';
+import { TownScene, type Plop, type Walker } from './TownScene';
+import { GeneralTownPanel } from './GeneralTownPanel';
+import { SceneView } from '../story/SceneView';
+import { dialogue } from '../../data/dialogue';
+import { canTalk, markSceneSeen, pendingBlueprints, pendingScene } from '../../engine/bond';
+import { createRng } from '../../engine/rng';
+import { generals } from '../../data/generals';
 import './city.css';
 
 const t = strings.city;
@@ -42,7 +48,52 @@ interface Props {
   right: HubButton[];
 }
 
-type Selection = { kind: 'tile'; x: number; y: number } | { kind: 'building'; uid: string } | null;
+type Selection =
+  | { kind: 'tile'; x: number; y: number }
+  | { kind: 'building'; uid: string }
+  | { kind: 'general'; id: string }
+  | null;
+
+const COLS = cityConfig.gridCols;
+const ROWS = cityConfig.gridRows;
+
+/** Positions of the generals walking around town; each takes a step every few seconds. */
+function useWalkers(ids: string[], blocked: Set<string>, frozen: string | null) {
+  const [pos, setPos] = useState<Record<string, { x: number; y: number }>>({});
+  useEffect(() => {
+    setPos((prev) => {
+      const next: Record<string, { x: number; y: number }> = {};
+      ids.forEach((id, i) => {
+        next[id] = prev[id] ?? { x: (i * 3 + 1) % COLS, y: (i * 5 + 2) % ROWS };
+      });
+      return next;
+    });
+  }, [ids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPos((prev) => {
+        const next = { ...prev };
+        for (const id of Object.keys(prev)) {
+          if (id === frozen || Math.random() < 0.3) continue;
+          const p = prev[id]!;
+          const options = [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]
+            .map(([dx, dy]) => ({ x: p.x + dx!, y: p.y + dy! }))
+            .filter((q) => q.x >= 0 && q.y >= 0 && q.x < COLS && q.y < ROWS && !blocked.has(`${q.x},${q.y}`));
+          if (options.length) next[id] = options[Math.floor(Math.random() * options.length)]!;
+        }
+        return next;
+      });
+    }, 2800);
+    return () => clearInterval(timer);
+  }, [blocked, frozen]);
+  return pos;
+}
 
 function CostList({ cost, have }: { cost: Cost; have: Record<ResourceId, number> }) {
   return (
@@ -71,7 +122,29 @@ export function HeartsteadScreen({ game, onChange, left, right }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [selection, setSelection] = useState<Selection>(null);
   const [plops, setPlops] = useState<Plop[]>([]);
+  const [scene, setScene] = useState<{ id: string; level: 3 | 6 | 10 } | null>(null);
   const city = game.city;
+
+  const ownedIds = generals.filter((g) => g.id in game.roster).map((g) => g.id);
+  const blocked = new Set(city.buildings.map((b) => `${b.x},${b.y}`));
+  const blockedKey = [...blocked].sort().join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stableBlocked = useMemo(() => blocked, [blockedKey]);
+  const walkerPos = useWalkers(ownedIds, stableBlocked, selection?.kind === 'general' ? selection.id : null);
+  const walkers: Walker[] = ownedIds
+    .filter((id) => walkerPos[id])
+    .map((id) => ({
+      id,
+      ...walkerPos[id]!,
+      badge:
+        pendingScene(game, id) !== null && dialogue[id]
+          ? 'scene'
+          : pendingBlueprints(game, id).length > 0
+            ? 'proposal'
+            : canTalk(game, id, now)
+              ? 'talk'
+              : null,
+    }));
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -84,9 +157,10 @@ export function HeartsteadScreen({ game, onChange, left, right }: Props) {
 
   const collectFrom = (b: Building, at: number) => {
     // What this tap yields, from the state on screen; the update itself is applied to the latest state.
-    const preview = collectBuilding(game, b.uid, at);
+    const seed = Math.floor(at % 2_147_483_647);
+    const preview = collectBuilding(game, b.uid, at, createRng(seed));
     if (preview.amount <= 0) return;
-    onChange((g) => collectBuilding(g, b.uid, at).state);
+    onChange((g) => collectBuilding(g, b.uid, at, createRng(seed)).state);
     const id = at + Math.random();
     setPlops((p) => [...p, { id, x: b.x, y: b.y, product: preview.product, amount: preview.amount }]);
     setTimeout(() => setPlops((p) => p.filter((x) => x.id !== id)), 1100);
@@ -119,6 +193,8 @@ export function HeartsteadScreen({ game, onChange, left, right }: Props) {
   return (
     <section className="town">
       <TownScene
+        walkers={walkers}
+        onWalker={(id) => setSelection({ kind: 'general', id })}
         city={city}
         now={now}
         selected={selectedTile}
@@ -156,7 +232,15 @@ export function HeartsteadScreen({ game, onChange, left, right }: Props) {
           <button type="button" className="town-panel-close" aria-label={t.close} onClick={() => setSelection(null)}>
             ×
           </button>
-          {selected ? (
+          {selection.kind === 'general' ? (
+            <GeneralTownPanel
+              key={selection.id}
+              id={selection.id}
+              game={game}
+              onChange={onChange}
+              onScene={(level) => setScene({ id: selection.id, level: level as 3 | 6 | 10 })}
+            />
+          ) : selected ? (
             <BuildingPanel
               b={selected}
               now={now}
@@ -170,6 +254,16 @@ export function HeartsteadScreen({ game, onChange, left, right }: Props) {
         </aside>
       )}
       {!selection && city.buildings.length === 0 && <p className="town-hint">{t.hint}</p>}
+      {scene && dialogue[scene.id] && (
+        <SceneView
+          generalId={scene.id}
+          scene={dialogue[scene.id]!.scenes[scene.level]}
+          onDone={() => {
+            onChange((g) => markSceneSeen(g, scene.id, scene.level));
+            setScene(null);
+          }}
+        />
+      )}
     </section>
   );
 }

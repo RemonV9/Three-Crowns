@@ -7,6 +7,7 @@ import { areaDiamond, diamond, H, hash, toScreen, W } from './iso';
 import { IsoBuilding, IsoScaffold } from './IsoBuilding';
 import { IsoBox, IsoRoof, Tree } from './IsoParts';
 import { ResourceIcon } from './ResourceIcon';
+import { GeneralArt } from '../art/GeneralArt';
 
 const COLS = cityConfig.gridCols;
 const ROWS = cityConfig.gridRows;
@@ -29,7 +30,17 @@ export interface Plop {
   amount: number;
 }
 
+export interface Walker {
+  id: string;
+  x: number;
+  y: number;
+  /** What she has for you: a story scene, a building proposal, a chat, or nothing. */
+  badge: 'scene' | 'proposal' | 'talk' | null;
+}
+
 interface Props {
+  walkers: Walker[];
+  onWalker: (id: string) => void;
   city: City;
   now: number;
   selected: { x: number; y: number } | null;
@@ -102,7 +113,7 @@ function PalaceRuin() {
   );
 }
 
-export function TownScene({ city, now, selected, plops, onTile, onBuilding }: Props) {
+export function TownScene({ walkers, onWalker, city, now, selected, plops, onTile, onBuilding }: Props) {
   const byTile = new Map(city.buildings.map((b) => [`${b.x},${b.y}`, b]));
 
   const lots: ReactNode[] = [];
@@ -187,6 +198,37 @@ export function TownScene({ city, now, selected, plops, onTile, onBuilding }: Pr
         </g>
       </g>,
     );
+  }
+
+  for (const w of walkers) {
+    const p = toScreen(w.x, w.y);
+    items.push({
+      depth: p.sy + 1,
+      node: (
+        <g
+          key={`g-${w.id}`}
+          className="walker"
+          style={{ transform: `translate(${p.sx}px, ${p.sy}px)` }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onWalker(w.id);
+          }}
+        >
+          <ellipse cx="0" cy="2" rx="16" ry="6" fill="rgba(0,0,0,0.25)" />
+          <foreignObject x="-30" y="-82" width="60" height="84">
+            <GeneralArt id={w.id} variant="chibi" />
+          </foreignObject>
+          {w.badge && (
+            <g className="walker-badge" transform="translate(0 -96)">
+              <circle r="13" fill={w.badge === 'talk' ? '#fffaf0' : '#e0323c'} stroke={w.badge === 'talk' ? '#9c7f3c' : '#fff'} strokeWidth="2.5" />
+              <text y="5" textAnchor="middle" className={`walker-badge-text is-${w.badge}`}>
+                {w.badge === 'talk' ? '…' : '!'}
+              </text>
+            </g>
+          )}
+        </g>
+      ),
+    });
   }
 
   items.sort((a, b) => a.depth - b.depth);

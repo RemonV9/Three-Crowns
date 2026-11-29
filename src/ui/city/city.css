@@ -336,3 +336,31 @@
   100% { transform: translateY(-70px); opacity: 0; }
 }
 @keyframes badge-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+
+/* Generals walking in town */
+.walker { cursor: pointer; transition: transform 2.6s linear; }
+.walker foreignObject > span, .walker foreignObject svg { display: block; width: 100%; height: auto; }
+.walker:active { filter: brightness(1.2); }
+.walker-badge { animation: town-bob 1.2s ease-in-out infinite; }
+.walker-badge-text { font-size: 18px; font-weight: bold; fill: #fff; font-family: Georgia, serif; }
+.walker-badge-text.is-talk { fill: #6b4a2b; font-size: 16px; }
+
+.gp-head { display: flex; gap: 10px; align-items: center; }
+.gp-card { width: 64px; flex: none; }
+.gp-card svg { display: block; width: 100%; height: auto; }
+.gp-head h3 { margin: 0; color: var(--gold); font-size: 17px; }
+.gp-bond { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.gp-bond .bar { height: 6px; }
+.gp-bond .bar > span { background: linear-gradient(90deg, #d9608a, #ffb3cf); }
+.gp-section { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.gp-section h4 { margin: 0 0 4px; font-size: 13px; color: var(--gold); }
+.gp-quote { margin: 0 0 6px; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #3a2416; background: linear-gradient(#fbf4e2, #efe0bc); border: 2px solid #b8904a; border-radius: 6px; }
+.gp-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.gp-note { margin: 4px 0 0; font-size: 12px; color: var(--text-dim); }
+.gp-result { margin: 6px 0 0; font-size: 13px; color: #ffe08a; font-weight: bold; animation: rv-fade 300ms ease-out; }
+.gp-gifts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.gp-gift { display: flex; justify-content: space-between; gap: 4px; padding: 4px 6px; font-size: 12px; text-align: left; color: var(--text); background: rgba(0, 0, 0, 0.35); border: 1px solid #4a3a2a; border-radius: 6px; }
+.gp-gift.is-fav { border-color: #d9608a; }
+.gp-gift:disabled { opacity: 0.4; }
+.gp-gift strong { color: var(--gold); }
+@keyframes rv-fade { from { opacity: 0; } to { opacity: 1; } }
