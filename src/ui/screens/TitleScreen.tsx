@@ -1,6 +1,15 @@
+import { useState } from 'react';
 import { strings } from '../../data/strings';
 
-export function TitleScreen({ onStart }: { onStart: () => void }) {
+interface Props {
+  hasSave: boolean;
+  notice: string | null;
+  onContinue: () => void;
+  onNewGame: () => void;
+}
+
+export function TitleScreen({ hasSave, notice, onContinue, onNewGame }: Props) {
+  const [confirming, setConfirming] = useState(false);
   return (
     <div className="title-screen">
       <svg className="title-backdrop" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden>
@@ -24,9 +33,26 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
         </div>
         <h1 className="title-main">{strings.game.title}</h1>
         <p className="title-sub">{strings.game.subtitle}</p>
-        <button type="button" className="btn-seal" onClick={onStart}>
-          {strings.game.start}
-        </button>
+        {hasSave ? (
+          <div className="title-buttons">
+            <button type="button" className="btn-seal" onClick={onContinue}>
+              {strings.game.continue}
+            </button>
+            <button
+              type="button"
+              className="btn-small"
+              onClick={() => (confirming ? onNewGame() : setConfirming(true))}
+            >
+              {strings.game.newGame}
+            </button>
+            {confirming && <p className="title-confirm">{strings.game.confirmNewGame}</p>}
+          </div>
+        ) : (
+          <button type="button" className="btn-seal" onClick={onNewGame}>
+            {strings.game.start}
+          </button>
+        )}
+        {notice && <p className="title-confirm">{notice}</p>}
         <p className="title-version">{strings.game.version}</p>
       </div>
     </div>
