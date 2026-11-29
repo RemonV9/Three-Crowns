@@ -135,9 +135,19 @@ Generaals staan als data in `src/data/generals.ts`. Velden: id, naam, titel, rij
 ---
 
 ## 6. Progressie van generaals
-- **Level** (1–max) via ervaring uit gevechten en items
-- **Doorbraak**: een dubbele generaal uit de gacha verhoogt haar max level en stats (max 5 keer)
+- **Level** (1–max) via ervaring uit gevechten en door te **trainen met Rijst**
+- **Doorbraak**: een dubbele generaal uit de gacha verhoogt haar max level en stats (max 5 keer). Een dubbele boven de 5 geeft een **blauwdruk** (zie sectie 8)
+- **Wapen** versterken in de Smederij met **IJzer** (5 trappen, elk +Aanval)
+- **Krijgslist-niveau** verhogen met **Goud** (sterkere Krijgslist)
 - **Band** (1–10): zie sectie 8
+
+### Wat de grondstoffen doen (besloten na stap 8)
+| Grondstof | Rol |
+|---|---|
+| Rijst | generaals trainen (level omhoog) |
+| Hout | gebouwen bouwen en upgraden |
+| IJzer | Smederij: wapens van generaals versterken |
+| Goud | hogere gebouw-upgrades en Krijgslist-niveaus |
 
 ---
 
@@ -164,20 +174,38 @@ Rijst, Hout, IJzer, Goud (plus Banierzegels als zeldzame beloning)
 | Houtzagerij | produceert Hout |
 | Smederij | produceert IJzer; generaals versterken |
 | Marktplaats | produceert Goud; ontgrendeld via Meng Qiao |
+| Theehuis | maakt langzaam **cadeaus** |
+| Blauwdrukgebouwen | versterken een wapentype of Fase; alleen via blauwdrukken (zie Band) |
 
 - Productie loopt **in echte tijd**, ook als het spel dicht is (offline-plafond: 8 uur). Ophalen met één tik op het gebouw (met een zichtbaar "plop"-effect).
 - Gebouwen upgraden kost grondstoffen en tijd (startwaarde: een paar minuten in het begin, oplopend)
 - De stad is een **raster** waarop je gebouwen plaatst
 - Generaals lopen als chibi-figuurtjes door de stad. **Tik je erop**, dan krijg je een kort gesprekje en soms een **voorstel** voor een nieuw gebouw. Dat is hoe je bepaalde gebouwen ontgrendelt.
 
-### Band
-- Stijgt door gesprekjes in de stad, door samen te vechten en door cadeaus
-- **Cadeaus** zijn een eigen soort item (niet te kopen met Goud). Ze vallen als beloning uit missies en sommige gebouwen. Elke generaal heeft favoriete cadeaus die extra band opleveren.
-- Elk bandniveau geeft kleine stat-bonussen; niveaus 3, 6 en 10 ontgrendelen een korte verhaalscène
-- Op bepaalde bandniveaus geeft de generaal **jou** iets terug:
-  - een **wapenblauwdruk**: in de Smederij maak je daarmee haar persoonlijke wapen (stat-boost, en een sterkere Krijgslist)
-  - een **gebouwupgrade**: een verbetering van een bestaand gebouw die alleen via haar te krijgen is
-  - een **nieuw gebouw**: haar stadsvoorstel uit sectie 5 (bijvoorbeeld Meng Qiao → Marktplaats)
+### Band (besloten na stap 8)
+- Stijgt door gesprekjes in de stad, door samen te vechten en door cadeaus. **Tempo: snel** (één gesprekje per generaal per uur; Band 10 in ongeveer een week normaal spelen).
+- **Cadeaus** zijn een eigen soort item (niet te kopen met Goud). Ze komen uit het **Theehuis** (eigen gebouw) en later uit missies. Elke generaal heeft 2 favoriete cadeaus die dubbele band opleveren.
+- Elk bandniveau geeft kleine stat-bonussen (+1% HP/Aanval/Verdediging per niveau); niveaus 3, 6 en 10 ontgrendelen een korte verhaalscène.
+- **Tekst per generaal: compact**: ca. 8 korte stadspraatjes en 3 scènes van 6–10 regels.
+
+### Blauwdrukken en blauwdrukgebouwen
+- Op Band 2, 4, 6, 8 en 10 stelt een generaal **haar gebouw** voor en geeft ze een **blauwdruk**. Een dubbele generaal boven maximale Doorbraak geeft ook een blauwdruk.
+- De **eerste** blauwdruk bouwt het gebouw (als het er nog niet staat). Elke volgende geeft het gebouw **EXP**: ★3 = 33%, ★4 = 50%, ★5 = 75% van een niveau. Max niveau 10.
+- Elk niveau van zo'n gebouw geeft +2% Aanval en +2% HP aan alle generaals met dat wapen of die Fase.
+- Het persoonlijke wapen uit het oorspronkelijke ontwerp vervalt voorlopig (kan later terugkomen).
+
+| Gebouw | Versterkt | Blauwdruk van |
+|---|---|---|
+| Training Ground | Hellebaard | Shen Tiehua |
+| Stables | Ruiterij | Tie Wuya |
+| Archery Range | Kruisboog | Bai Lingzhu |
+| Wind Pavilion | Strateeg | Fei Xiaolan |
+| Bulwark Hall | Schild | Xu Lan |
+| River Harbour | Water | Ning Yanbo |
+| Hall of Records | Metaal | Qian Morong |
+| Granary Shrine | Hout | Rong Anyi |
+| Marketplace | Metaal (+ produceert Goud) | Meng Qiao |
+| Thatched Cottage | Aarde | Wen Qingyu (niet in v1) |
 
 ---
 
@@ -243,7 +271,8 @@ tests/       tests voor alles in engine/
 6. **Gacha**: trekken, kansen, pity, onthullingsanimatie, doorbraak bij duplicaten
 7. **Opslaan/laden**
 8. **Hartstad**: raster, gebouwen, productie in echte tijd, ophalen, upgraden
-9. **Generaals in de stad**: rondlopen, tikken, gesprekjes, voorstellen, band
+9. **Generaals in de stad**: rondlopen, tikken, gesprekjes, voorstellen, band, cadeaus/Theehuis, blauwdrukgebouwen
+9b. **Progressie**: levels (Rijst), wapens in de Smederij (IJzer), Krijgslist-niveaus (Goud)
 10. **Hoofdstuk 1**: missies, verhaalscènes, beloningen, de eedbroederschap
 11. **Polish**: geluid, effecten, tutorial, balans, build voor itch.io
 
@@ -274,7 +303,7 @@ Dit document is in het Nederlands geschreven; in het spel worden deze Engelse na
 | De Banier hijsen / Banierzegels | Raise the Banner / Banner Seals |
 | Rijst, Hout, IJzer, Goud | Rice, Timber, Iron, Gold |
 | Wachttoren, Rijstvelden, Houtzagerij, Smederij, Marktplaats | Watchtower, Rice Paddies, Lumber Mill, Forge, Marketplace |
-| Cadeaus / wapenblauwdruk | Gifts / Weapon Blueprint |
+| Cadeaus / blauwdruk / Theehuis | Gifts / Blueprint / Teahouse |
 | Brandend, Verdoofd, Verzwakt, Gebroken Pantser, Schild, Uitgedaagd | Burning, Stunned, Weakened, Armor Break, Shielded, Taunted |
 
 ### Generaals
