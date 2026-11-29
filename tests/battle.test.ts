@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { battleConfig } from '../src/data/battleConfig';
 import { sampleEnemyTeam, samplePlayerTeam } from '../src/data/sampleBattle';
-import { stratagems } from '../src/data/stratagems';
+import { generalStratagems as stratagems } from '../src/data/stratagems';
 import { Battle } from '../src/engine/battle';
 import { applyStatus } from '../src/engine/status';
 import type { BattleEvent, StratagemDef } from '../src/engine/types';

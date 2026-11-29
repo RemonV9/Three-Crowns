@@ -32,6 +32,7 @@ export const strings = {
     fightAgain: 'Fight again',
     leave: 'Leave',
     stunned: 'Stunned!',
+    reflected: 'Reflected!',
   },
   statusNames: {
     burning: 'Burning',
@@ -40,6 +41,8 @@ export const strings = {
     armorBreak: 'Armor Break',
     shielded: 'Shielded',
     taunted: 'Taunted',
+    sealed: 'Sealed',
+    untouchable: 'Untouchable',
   },
   screens: {
     heartstead: {

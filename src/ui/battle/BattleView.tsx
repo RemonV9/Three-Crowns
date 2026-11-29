@@ -136,6 +136,7 @@ export function BattleView({ player, enemy, seed, prefs, onPrefsChange, onRestar
 
     const showDamage = (e: Extract<BattleEvent, { type: 'damage' }>) => {
       hit(e.target);
+      if (e.reflectedFrom) float(e.reflectedFrom, strings.battle.reflected, 'status');
       if (e.absorbed > 0) float(e.target, `(${e.absorbed})`, 'absorb');
       if (e.amount > 0 || e.absorbed === 0) {
         const kind: FloatKind = e.crit ? 'crit' : e.phaseMultiplier > 1 ? 'strong' : e.phaseMultiplier < 1 ? 'weak' : 'dmg';

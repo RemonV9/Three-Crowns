@@ -76,6 +76,8 @@ export function resolveTargets(
       return caster.hp > 0 ? [caster] : [];
     case 'allAllies':
       return alive(allies);
+    case 'lastTargets':
+      return []; // resolved by the battle, which remembers the previous action's targets
     case 'lowestHpAlly': {
       const living = alive(allies);
       if (living.length === 0) return [];

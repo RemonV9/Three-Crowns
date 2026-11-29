@@ -17,7 +17,17 @@ export interface Stats {
   chargeRate: number;
 }
 
-export type StatusType = 'burning' | 'stunned' | 'weakened' | 'armorBreak' | 'shielded' | 'taunted';
+export type StatusType =
+  | 'burning'
+  | 'stunned'
+  | 'weakened'
+  | 'armorBreak'
+  | 'shielded'
+  | 'taunted'
+  /** Cannot use a Stratagem (Decree of a Thousand Seals). */
+  | 'sealed'
+  /** Takes no damage or statuses from enemies; attackers hit themselves (Empty Fort). */
+  | 'untouchable';
 
 export interface StatusEffect {
   type: StatusType;
@@ -38,11 +48,29 @@ export type TargetKind =
   | 'allEnemies'
   | 'self'
   | 'allAllies'
-  | 'lowestHpAlly';
+  | 'lowestHpAlly'
+  | 'lastTargets'; // the units hit by the previous action of the same Stratagem
 
 export type StratagemAction =
-  | { kind: 'damage'; target: TargetKind; multiplier: number }
-  | { kind: 'heal'; target: TargetKind; /** share of the target's max HP */ ratio: number }
+  | {
+      kind: 'damage';
+      target: TargetKind;
+      multiplier: number;
+      /** +bonus to the multiplier for each other living ally of this Phase. */
+      bonusPerAllyPhase?: { phase: Phase; bonus: number };
+      /** Up to +this much multiplier as the caster's HP drops toward 0. */
+      lowHpBonus?: number;
+      /** +bonus per `per` gold in the treasury, up to +cap. */
+      goldScaling?: { per: number; bonus: number; cap: number };
+    }
+  | {
+      kind: 'heal';
+      target: TargetKind;
+      /** share of the target's max HP */
+      ratio: number;
+      /** extra ratio per living ally who shares the caster's Sworn Oath */
+      bonusPerOathSibling?: number;
+    }
   | { kind: 'shield'; target: TargetKind; /** share of the caster's max HP */ ratio: number; turns: number }
   | {
       kind: 'status';
@@ -68,6 +96,8 @@ export interface UnitSpec {
   stratagem?: StratagemDef;
   row: Row;
   slot: number;
+  /** Id of an active Sworn Oath this unit belongs to in this battle. */
+  oath?: string;
 }
 
 export interface Unit {
@@ -81,6 +111,7 @@ export interface Unit {
   stratagem?: StratagemDef;
   row: Row;
   slot: number;
+  oath?: string;
   hp: number;
   maxHp: number;
   meter: number;
@@ -105,6 +136,8 @@ export type BattleEvent =
       crit: boolean;
       phaseMultiplier: number;
       hpAfter: number;
+      /** Set when an Empty Fort turned the attack back on the attacker. */
+      reflectedFrom?: string;
     }
   | { type: 'heal'; source: string; target: string; amount: number; hpAfter: number }
   | { type: 'shield'; source: string; target: string; amount: number }

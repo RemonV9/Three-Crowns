@@ -20,6 +20,8 @@ export interface BattleOptions {
   /** Auto mode for the player side. Enemies always use Stratagems automatically. */
   auto?: boolean;
   config?: BattleConfig;
+  /** Gold in the treasury (for Stratagems that scale with it). */
+  gold?: number;
 }
 
 function createUnit(spec: UnitSpec, side: Side, index: number): Unit {
@@ -34,6 +36,7 @@ function createUnit(spec: UnitSpec, side: Side, index: number): Unit {
     stratagem: spec.stratagem,
     row: spec.row,
     slot: spec.slot,
+    oath: spec.oath,
     hp: spec.stats.hp,
     maxHp: spec.stats.hp,
     meter: 0,
@@ -55,6 +58,7 @@ export class Battle {
   readonly units: Unit[];
   readonly config: BattleConfig;
   auto: boolean;
+  gold: number;
   round = 0;
   outcome: Outcome = 'ongoing';
 
@@ -64,6 +68,7 @@ export class Battle {
   constructor(player: readonly UnitSpec[], enemy: readonly UnitSpec[], options: BattleOptions) {
     this.config = options.config ?? battleConfig;
     this.auto = options.auto ?? false;
+    this.gold = options.gold ?? 0;
     this.rng = createRng(options.seed);
     this.units = [
       ...player.map((s, i) => createUnit(s, 'player', i)),
@@ -148,7 +153,8 @@ export class Battle {
       u.hp > 0 &&
       u.stratagem !== undefined &&
       u.meter >= this.config.meterMax &&
-      !hasStatus(u, 'stunned')
+      !hasStatus(u, 'stunned') &&
+      !hasStatus(u, 'sealed')
     );
   }
 
@@ -200,26 +206,44 @@ export class Battle {
     caster.meter = 0;
     events.push({ type: 'stratagem', source: caster.uid, stratagemId: def.id, name: def.name });
     events.push({ type: 'meter', unit: caster.uid, value: 0 });
-    for (const action of def.actions) this.applyAction(caster, action, events);
+    let lastTargets: Unit[] = [];
+    for (const action of def.actions) lastTargets = this.applyAction(caster, action, lastTargets, events);
   }
 
-  private applyAction(caster: Unit, action: StratagemAction, events: BattleEvent[]): void {
-    const targets = resolveTargets(
-      action.target,
-      caster,
-      this.side(caster.side),
-      this.opponents(caster),
-      this.rng,
-      this.config,
-    );
+  /** Multiplier for a damage action after its special scaling rules. */
+  damageMultiplier(caster: Unit, action: Extract<StratagemAction, { kind: 'damage' }>): number {
+    let m = action.multiplier;
+    if (action.bonusPerAllyPhase) {
+      const { phase, bonus } = action.bonusPerAllyPhase;
+      const count = this.side(caster.side).filter((u) => u !== caster && u.hp > 0 && u.phase === phase).length;
+      m += bonus * count;
+    }
+    if (action.lowHpBonus) m += action.lowHpBonus * (1 - caster.hp / caster.maxHp);
+    if (action.goldScaling) {
+      const { per, bonus, cap } = action.goldScaling;
+      m += Math.min(cap, Math.floor(this.gold / per) * bonus);
+    }
+    return m;
+  }
+
+  private applyAction(caster: Unit, action: StratagemAction, previous: Unit[], events: BattleEvent[]): Unit[] {
+    const targets =
+      action.target === 'lastTargets'
+        ? previous.filter((u) => u.hp > 0)
+        : resolveTargets(action.target, caster, this.side(caster.side), this.opponents(caster), this.rng, this.config);
     for (const t of targets) {
       if (t.hp <= 0) continue;
       switch (action.kind) {
         case 'damage':
-          this.dealDamage(caster, t, action.multiplier, events);
+          this.dealDamage(caster, t, this.damageMultiplier(caster, action), events);
           break;
         case 'heal': {
-          const amount = Math.min(t.maxHp - t.hp, Math.round(t.maxHp * action.ratio));
+          let ratio = action.ratio;
+          if (action.bonusPerOathSibling && caster.oath) {
+            const siblings = this.side(caster.side).filter((u) => u !== caster && u.hp > 0 && u.oath === caster.oath);
+            ratio += action.bonusPerOathSibling * siblings.length;
+          }
+          const amount = Math.min(t.maxHp - t.hp, Math.round(t.maxHp * ratio));
           t.hp += amount;
           events.push({ type: 'heal', source: caster.uid, target: t.uid, amount, hpAfter: t.hp });
           break;
@@ -231,6 +255,11 @@ export class Battle {
           break;
         }
         case 'status': {
+          const hostile = t.side !== caster.side;
+          if (hostile && hasStatus(t, 'untouchable')) {
+            events.push({ type: 'statusResisted', target: t.uid, status: action.status });
+            break;
+          }
           if (action.chance !== undefined && !this.rng.chance(action.chance)) {
             events.push({ type: 'statusResisted', target: t.uid, status: action.status });
             break;
@@ -245,10 +274,17 @@ export class Battle {
         }
       }
     }
+    return targets;
   }
 
   private dealDamage(source: Unit, target: Unit, multiplier: number, events: BattleEvent[]): void {
-    const phaseMult = phaseMultiplier(source.phase, target.phase, this.config);
+    // Empty Fort: an attack on an untouchable unit hits the attacker instead.
+    let reflectedFrom: string | undefined;
+    if (source.side !== target.side && hasStatus(target, 'untouchable')) {
+      reflectedFrom = target.uid;
+      target = source;
+    }
+    const phaseMult = reflectedFrom ? 1 : phaseMultiplier(source.phase, target.phase, this.config);
     const { amount, crit } = computeDamage(
       {
         attack: effectiveAttack(source, this.config),
@@ -270,6 +306,7 @@ export class Battle {
       crit,
       phaseMultiplier: phaseMult,
       hpAfter: target.hp,
+      ...(reflectedFrom ? { reflectedFrom } : {}),
     });
     if (target.hp <= 0) {
       target.meter = 0;
