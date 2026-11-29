@@ -52,7 +52,16 @@ Alle art wordt **in code gegenereerd** met SVG (personages, iconen, achtergronde
 - Alle beelden van een personage lopen via **één component** (bijvoorbeeld `<GeneralArt id variant="chibi|portrait|card" expression="..."/>`), zodat het later mogelijk blijft echte illustraties in te voegen.
 - Bouw eerst het paper-doll-systeem met 1–2 generaals en laat dat beoordelen voordat de rest wordt gemaakt.
 
-**Palet:** donkere achtergronden (inkt, nacht, lakzwart) met verzadigde accentkleuren. UI met goudranden, rood lakwerk en motieven van rollen en zegels.
+**Palet (bijgesteld na referentie-screenshots):** buitenscènes (stad, slagvelden, kaarten) zijn **licht, zonnig en kleurrijk**, als geschilderde landschappen. Menu's spelen zich af in **warme houten interieurs** (schuifdeuren, tatami) met een **rode, gelakte titelbalk**, goudranden en perkamenten panelen. Verzadigde accentkleuren; motieven van rollen en zegels.
+
+**Referentie voor opbouw en gevoel:** Sengoku Asuka ZERO (zie sectie 1). Overnemen: de opbouw van schermen en systemen. Nooit overnemen: art, personages, namen, teksten of exacte schermontwerpen.
+- **Stad = hoofdscherm**: isometrische stad (kavels, zandwegen, rivier met bruggen, bosrand, paleisruïne als middelpunt), rondlopende chibi's, **ronde knoppen langs de randen** voor de andere schermen, met "!"-badges. Geen menubalk onderin.
+- Andere schermen openen met een **titelbalk met Back / Town**.
+- **Gevecht**: licht slagveld, grote chibi's, ronde knoppen linksonder, hoge kaarten met HP en meter rechtsonder, golf/ronde linksboven.
+- **Kaarten** zijn hoog (3:4) met sierlijke lijst, Fase-icoon, verticale naam, sterren en rijksembleem.
+- **Onthulling**: gedecoreerde achtergrond, bloesem, chibi naast de kaart, zeldzaamheidsbalk en een introductiezin. ×10: kaarten op standaards met "New!"/Breakthrough.
+- **Verhaalscènes**: geschilderde locatie, twee grote portretten, tekstvak met naamlabel.
+- **Missies**: hoofdstukkaart met pad van missies, 1–3 sterren, beloning per hoofdstuk, vertrekpaneel met aanbevolen Fase en teamkracht.
 
 | Fase | Kleur |
 |---|---|
@@ -219,7 +228,12 @@ Hartstad ligt in puin. Xu Lan vindt de speler en wordt de eerste adviseur. Plund
 
 ---
 
+### Stamina (besloten na stap 8)
+- Missies kosten **stamina**: max 60, +1 per 5 minuten (ook als het spel dicht is), een missie kost 5–10 bij vertrek. Startwaarden in de config.
+- Stamina kun je **nooit** kopen met echt geld. Wordt gebouwd in stap 10.
+
 ## 10. Buiten scope van v1 (later, als updates)
+- Evenementen met een tijdslimiet (na de basis)
 - Generaals overtuigen om over te lopen (dialoogpuzzel)
 - De seizoensoorlog als campagne tegen AI met drie rijken op een kaart
 - Zware bossgevechten tegen Asgrauwe profeten ("raids" voor één speler)
@@ -271,6 +285,7 @@ tests/       tests voor alles in engine/
 6. **Gacha**: trekken, kansen, pity, onthullingsanimatie, doorbraak bij duplicaten
 7. **Opslaan/laden**
 8. **Hartstad**: raster, gebouwen, productie in echte tijd, ophalen, upgraden
+8b. **Stijl-update** naar de referentie: stad als hoofdscherm (isometrisch, ronde knoppen), nieuw gevechtsscherm, hoge kaarten, detailscherm, Banier-scherm, onthulling
 9. **Generaals in de stad**: rondlopen, tikken, gesprekjes, voorstellen, band, cadeaus/Theehuis, blauwdrukgebouwen
 9b. **Progressie**: levels (Rijst), wapens in de Smederij (IJzer), Krijgslist-niveaus (Goud)
 10. **Hoofdstuk 1**: missies, verhaalscènes, beloningen, de eedbroederschap
