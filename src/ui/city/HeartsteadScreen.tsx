@@ -6,7 +6,6 @@ import {
   canAfford,
   capacity,
   countOf,
-  isUnlocked,
   pending,
   ratePerHour,
   upgrade,
@@ -15,7 +14,9 @@ import {
   type Building,
 } from '../../engine/city';
 import { collectBuilding, type GameState } from '../../engine/state';
-import { BuildingArt } from './BuildingArt';
+import { IsoBuilding } from './IsoBuilding';
+import { bondConfig } from '../../data/bond';
+import { getGeneral } from '../../data/generals';
 import { formatDuration, formatRate } from './format';
 import { ResourceIcon } from './ResourceIcon';
 import { TownScene, type Plop } from './TownScene';
@@ -173,6 +174,22 @@ export function HeartsteadScreen({ game, onChange, left, right }: Props) {
   );
 }
 
+function IsoThumb({ type }: { type: BuildingId }) {
+  return (
+    <svg viewBox="-80 -150 160 190" className="iso-thumb" aria-hidden>
+      <IsoBuilding type={type} />
+    </svg>
+  );
+}
+
+function buffText(type: BuildingId, level: number): string | null {
+  const bp = buildings[type].blueprint;
+  if (!bp) return null;
+  const pct = Math.round(level * bondConfig.buildingBuffPerLevel * 100);
+  const who = bp.buff.weapon ? strings.weaponNames[bp.buff.weapon] : strings.phaseNames[bp.buff.phase!];
+  return t.buff(pct, who);
+}
+
 function BuildingPanel({
   b,
   now,
@@ -192,11 +209,12 @@ function BuildingPanel({
   const cost = upgradeCost(b.type, next);
   const amount = pending(b, now);
   const cap = capacity(b.type, Math.max(1, b.level));
+  const product = def.produces;
   return (
     <div className="bp">
       <div className="bp-head">
         <span className="bp-art">
-          <BuildingArt type={b.type} />
+          <IsoThumb type={b.type} />
         </span>
         <div>
           <h3>{def.name}</h3>
@@ -204,10 +222,24 @@ function BuildingPanel({
         </div>
       </div>
       <p className="bp-desc">{def.description}</p>
-      {b.level > 0 && (
+      {def.blueprint && (
+        <div className="bp-blueprint">
+          <p className="bp-buff">{buffText(b.type, b.level)}</p>
+          {b.level < def.maxLevel && (
+            <div className="bp-stored">
+              <span>{t.blueprintExp(Math.round((b.exp ?? 0) * 100))}</span>
+              <span className="bar bar-meter">
+                <span style={{ width: `${(b.exp ?? 0) * 100}%` }} />
+              </span>
+            </div>
+          )}
+          <small>{t.blueprintFrom(getGeneral(def.blueprint.generalId).name)}</small>
+        </div>
+      )}
+      {product && b.level > 0 && (
         <>
           <p className="bp-rate">
-            <ResourceIcon id={def.produces} size={16} /> {t.perHour(formatRate(ratePerHour(b.type, b.level)))}
+            <ResourceIcon id={product} size={16} /> {t.perHour(formatRate(ratePerHour(b.type, b.level)))}
           </p>
           <div className="bp-stored">
             <span>
@@ -223,32 +255,36 @@ function BuildingPanel({
           </button>
         </>
       )}
-      <div className="bp-upgrade">
-        {b.work ? (
-          <p>
-            {b.level > 0 ? t.upgrading(b.work.toLevel) : t.constructing} · {formatDuration((b.work.endsAt - now) / 1000)}
-          </p>
-        ) : b.level >= def.maxLevel ? (
-          <p>{t.maxLevel}</p>
-        ) : (
-          <>
-            <button
-              type="button"
-              className={`btn-seal bp-upgrade-btn${canAfford(have, cost) ? '' : ' is-disabled'}`}
-              onClick={onUpgrade}
-              disabled={!canAfford(have, cost)}
-            >
-              {t.upgradeTo(next)}
-            </button>
-            <div className="bp-cost">
-              <CostList cost={cost} have={have} /> · {formatDuration(upgradeSeconds(b.type, next))}
-            </div>
-            <p className="bp-next">
-              <ResourceIcon id={def.produces} size={14} /> {t.perHour(formatRate(ratePerHour(b.type, next)))}
+      {!def.blueprint && (
+        <div className="bp-upgrade">
+          {b.work ? (
+            <p>
+              {b.level > 0 ? t.upgrading(b.work.toLevel) : t.constructing} · {formatDuration((b.work.endsAt - now) / 1000)}
             </p>
-          </>
-        )}
-      </div>
+          ) : b.level >= def.maxLevel ? (
+            <p>{t.maxLevel}</p>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`btn-seal bp-upgrade-btn${canAfford(have, cost) ? '' : ' is-disabled'}`}
+                onClick={onUpgrade}
+                disabled={!canAfford(have, cost)}
+              >
+                {t.upgradeTo(next)}
+              </button>
+              <div className="bp-cost">
+                <CostList cost={cost} have={have} /> · {formatDuration(upgradeSeconds(b.type, next))}
+              </div>
+              {product && (
+                <p className="bp-next">
+                  <ResourceIcon id={product} size={14} /> {t.perHour(formatRate(ratePerHour(b.type, next)))}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -260,33 +296,33 @@ function BuildMenu({ game, onBuild }: { game: GameState; onBuild: (type: Buildin
       <h3>{t.buildHere}</h3>
       {buildingOrder.map((type) => {
         const def = buildings[type];
-        const unlocked = isUnlocked(city, type);
         const atLimit = countOf(city, type) >= def.maxCount;
         const affordable = canAfford(city.resources, def.buildCost);
-        const disabled = !unlocked || atLimit || !affordable;
+        const disabled = atLimit || !affordable;
         return (
           <button key={type} type="button" className={`bm-item${disabled ? ' is-disabled' : ''}`} disabled={disabled} onClick={() => onBuild(type)}>
             <span className="bm-art">
-              <BuildingArt type={type} />
+              <IsoThumb type={type} />
             </span>
             <span className="bm-info">
               <strong>{def.name}</strong>
-              {!unlocked ? (
-                <small>{def.unlockHint ?? t.locked}</small>
-              ) : atLimit ? (
+              {atLimit ? (
                 <small>{t.built}</small>
               ) : (
                 <small>
                   <CostList cost={def.buildCost} have={city.resources} /> · {formatDuration(def.buildSeconds)}
                 </small>
               )}
-              <small className="bm-prod">
-                <ResourceIcon id={def.produces} size={12} /> {t.perHour(formatRate(def.baseRate))}
-              </small>
+              {def.produces && (
+                <small className="bm-prod">
+                  <ResourceIcon id={def.produces} size={12} /> {t.perHour(formatRate(def.baseRate))}
+                </small>
+              )}
             </span>
           </button>
         );
       })}
+      <p className="bm-note">{t.blueprintNote}</p>
     </div>
   );
 }

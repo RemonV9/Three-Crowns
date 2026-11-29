@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { appearances } from '../../data/appearances';
-import { generals, toUnitSpec, type General } from '../../data/generals';
+import { generals, type General } from '../../data/generals';
+import { bondOf, bondProgress } from '../../engine/bond';
+import { statsFor } from '../../engine/progression';
+import type { GameState } from '../../engine/state';
 import { strings } from '../../data/strings';
 import { powerOf } from '../../engine/power';
 import type { Stats } from '../../engine/types';
@@ -18,23 +21,21 @@ const STAT_ROWS: { key: keyof Stats; cls: string }[] = [
 ];
 
 interface Props {
-  roster: Readonly<Record<string, number>>;
+  game: GameState;
 }
 
-function statsFor(g: General, breakthrough: number): Stats {
-  return toUnitSpec(g, 'front', 0, undefined, breakthrough).stats;
-}
-
-function Detail({ g, breakthrough, onPrev, onNext, onClose }: {
+function Detail({ g, game, onPrev, onNext, onClose }: {
   g: General;
-  breakthrough: number | undefined;
+  game: GameState;
   onPrev: () => void;
   onNext: () => void;
   onClose: () => void;
 }) {
   const [expression, setExpression] = useState<Expression>('neutral');
+  const breakthrough = game.roster[g.id];
   const owned = breakthrough !== undefined;
-  const stats = statsFor(g, breakthrough ?? 0);
+  const stats: Stats = statsFor(game, g.id);
+  const bond = bondProgress(bondOf(game, g.id).xp);
   return (
     <div className="gdx">
       <button type="button" className="btn-small gdx-close" onClick={onClose}>
@@ -85,6 +86,13 @@ function Detail({ g, breakthrough, onPrev, onNext, onClose }: {
               <dt>Breakthrough</dt>
               <dd>{owned ? `${breakthrough}/5` : '—'}</dd>
             </div>
+            <div className="gdx-row is-bond">
+              <dt>{t.bond}</dt>
+              <dd>
+                {owned ? bond.level : '—'}
+                {owned && bond.needed > 0 && <small className="gdx-bond-xp"> ({bond.into}/{bond.needed})</small>}
+              </dd>
+            </div>
           </dl>
         </div>
         {!owned && <p className="gdx-note">{g.inGacha ? t.notRecruited : t.storyOnly}</p>}
@@ -111,7 +119,8 @@ function Detail({ g, breakthrough, onPrev, onNext, onClose }: {
   );
 }
 
-export function GeneralsScreen({ roster }: Props) {
+export function GeneralsScreen({ game }: Props) {
+  const roster = game.roster;
   // Owned generals first, then the rest.
   const list = [...generals].sort((a, b) => Number(b.id in roster) - Number(a.id in roster));
   const [index, setIndex] = useState<number | null>(null);
@@ -123,7 +132,7 @@ export function GeneralsScreen({ roster }: Props) {
       <Detail
         key={g.id}
         g={g}
-        breakthrough={roster[g.id]}
+        game={game}
         onPrev={() => setIndex((index - 1 + list.length) % list.length)}
         onNext={() => setIndex((index + 1) % list.length)}
         onClose={() => setIndex(null)}

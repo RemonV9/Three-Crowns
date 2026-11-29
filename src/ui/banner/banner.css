@@ -206,6 +206,7 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
 }
 .rv-ribbon.is-bt { background: linear-gradient(#9a5ac8, #5a2a8a); }
+.rv-ribbon.is-bp { background: linear-gradient(#3a8acb, #1e4a8a); }
 .rv-dialog {
   position: absolute;
   left: 50%;

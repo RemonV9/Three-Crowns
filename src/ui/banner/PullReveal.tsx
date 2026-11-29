@@ -16,8 +16,8 @@ function Ribbon({ o }: { o: PullOutcome }) {
       return <span className="rv-ribbon is-new">{t.isNew}</span>;
     case 'breakthrough':
       return <span className="rv-ribbon is-bt">{t.breakthrough(o.level)}</span>;
-    case 'refund':
-      return <span className="rv-ribbon">{t.refund(o.seals)}</span>;
+    case 'blueprint':
+      return <span className="rv-ribbon is-bp">{t.blueprint}</span>;
   }
 }
 

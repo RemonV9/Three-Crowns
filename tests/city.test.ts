@@ -9,7 +9,6 @@ import {
   newCity,
   pending,
   ratePerHour,
-  unlockBuilding,
   upgrade,
   upgradeCost,
   upgradeSeconds,
@@ -110,9 +109,9 @@ describe('building and upgrading', () => {
     });
   });
 
-  it('the Marketplace is locked until proposed', () => {
+  it('blueprint buildings (like the Marketplace) cannot be built from the menu', () => {
     expect(build(rich(), 'marketplace', 0, 0, T0)).toEqual({ error: 'locked' });
-    expect('city' in build(unlockBuilding(rich(), 'marketplace'), 'marketplace', 0, 0, T0)).toBe(true);
+    expect(build(rich(), 'stables', 0, 0, T0)).toEqual({ error: 'locked' });
   });
 
   it('upgrades cost more and take longer each level, starting at a few minutes', () => {

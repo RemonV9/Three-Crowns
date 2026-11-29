@@ -4,13 +4,15 @@ import { sanitizeFormation } from '../engine/formation';
 import type { GameState } from '../engine/state';
 import { newCity, type Building, type City } from '../engine/city';
 import { buildings as buildingDefs, cityConfig, type BuildingId, type ResourceId } from '../data/buildings';
+import { gifts as giftDefs, type GiftId } from '../data/bond';
+import type { BondState } from '../engine/bond';
 
 /**
  * Versioned save file. When the shape of GameState changes, bump
  * SAVE_VERSION and add a migration from the previous version, so older
  * saves keep working.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SaveFile {
   version: number;
@@ -23,6 +25,8 @@ export type Migrations = Record<number, (state: Record<string, unknown>) => Reco
 export const migrations: Migrations = {
   // v2 added Heartstead.
   1: (s) => ({ ...s, city: newCity() }),
+  // v3 added Bond and gifts; the Marketplace became a blueprint building.
+  2: (s) => ({ ...s, bond: {}, gifts: {} }),
 };
 
 export type LoadResult =
@@ -70,15 +74,37 @@ function sanitizeCity(raw: unknown): City {
         level: level === 0 && !work ? 1 : level,
         since: num(b.since),
         stored: Math.max(0, num(b.stored)),
-        ...(work ? { work } : {}),
+        ...(work && !buildingDefs[type].blueprint ? { work } : {}),
+        ...(buildingDefs[type].blueprint ? { exp: Math.min(0.999, Math.max(0, num(b.exp))) } : {}),
       });
     }
   }
-  const unlocked = Array.isArray(raw.unlocked)
-    ? (raw.unlocked.filter((t) => typeof t === 'string' && t in buildingDefs) as BuildingId[])
-    : [];
   const maxUid = list.reduce((m, b) => Math.max(m, Number(b.uid.slice(1)) || 0), 0);
-  return { buildings: list, resources, unlocked, nextUid: Math.max(num(raw.nextUid, 1), maxUid + 1) };
+  return { buildings: list, resources, nextUid: Math.max(num(raw.nextUid, 1), maxUid + 1) };
+}
+
+const intList = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is number => Number.isInteger(n)) : []);
+
+function sanitizeBond(raw: unknown): Record<string, BondState> {
+  const out: Record<string, BondState> = {};
+  if (!isObj(raw)) return out;
+  for (const [id, b] of Object.entries(raw)) {
+    if (!generalsById[id] || !isObj(b)) continue;
+    out[id] = {
+      xp: Math.max(0, num(b.xp)),
+      lastTalk: num(b.lastTalk),
+      scenesSeen: intList(b.scenesSeen),
+      blueprintsClaimed: intList(b.blueprintsClaimed),
+    };
+  }
+  return out;
+}
+
+function sanitizeGifts(raw: unknown): Partial<Record<GiftId, number>> {
+  const out: Partial<Record<GiftId, number>> = {};
+  if (!isObj(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) if (k in giftDefs) out[k as GiftId] = clampInt(v, 0, 1e6, 0);
+  return out;
 }
 
 /** Repairs anything out of range instead of rejecting the whole save. */
@@ -95,6 +121,8 @@ export function sanitizeState(raw: Record<string, unknown>): GameState {
     roster,
     formation: sanitizeFormation(raw.formation, new Set(Object.keys(roster))),
     city: sanitizeCity(raw.city),
+    bond: sanitizeBond(raw.bond),
+    gifts: sanitizeGifts(raw.gifts),
   };
 }
 

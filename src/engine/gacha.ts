@@ -62,20 +62,21 @@ export function pull(
 export type PullOutcome =
   | { type: 'new'; id: string; stars: Stars }
   | { type: 'breakthrough'; id: string; stars: Stars; level: number }
-  | { type: 'refund'; id: string; stars: Stars; seals: number };
+  /** Duplicate beyond max Breakthrough: a blueprint for her building. */
+  | { type: 'blueprint'; id: string; stars: Stars };
 
 /**
  * Applies pulls to a roster (general id → Breakthrough level). New generals
- * join; duplicates raise Breakthrough up to the max; beyond that they refund seals.
+ * join; duplicates raise Breakthrough up to the max; beyond that they become
+ * blueprints (applied to the city by the game state).
  */
 export function applyPulls(
   roster: Readonly<Record<string, number>>,
   pulls: readonly Pull[],
   config: GachaConfig = gachaConfig,
-): { roster: Record<string, number>; outcomes: PullOutcome[]; refund: number } {
+): { roster: Record<string, number>; outcomes: PullOutcome[] } {
   const next = { ...roster };
   const outcomes: PullOutcome[] = [];
-  let refund = 0;
   for (const p of pulls) {
     const level = next[p.id];
     if (level === undefined) {
@@ -85,9 +86,8 @@ export function applyPulls(
       next[p.id] = level + 1;
       outcomes.push({ type: 'breakthrough', id: p.id, stars: p.stars, level: level + 1 });
     } else {
-      refund += config.excessRefund;
-      outcomes.push({ type: 'refund', id: p.id, stars: p.stars, seals: config.excessRefund });
+      outcomes.push({ type: 'blueprint', id: p.id, stars: p.stars });
     }
   }
-  return { roster: next, outcomes, refund };
+  return { roster: next, outcomes };
 }

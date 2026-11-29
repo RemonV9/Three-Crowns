@@ -1,4 +1,5 @@
-import type { BuildingId } from '../../data/buildings';
+import { buildings, type BuildingId } from '../../data/buildings';
+import { PHASE_COLORS } from '../theme';
 import { H, W } from './iso';
 import { IsoBox, IsoRoof } from './IsoParts';
 
@@ -8,8 +9,53 @@ const ROOF_RED = '#b0342c';
 const ROOF_SLATE = '#4a5a72';
 const STONE = '#9a9286';
 
+const WEAPON_COLORS: Record<string, string> = {
+  halberd: '#c0392b',
+  cavalry: '#2f4f9a',
+  crossbow: '#2f8a5a',
+  strategist: '#7a3a9a',
+  shield: '#b5803a',
+};
+
+function hallColor(type: BuildingId): string {
+  const buff = buildings[type].blueprint?.buff;
+  if (buff?.weapon) return WEAPON_COLORS[buff.weapon] ?? ROOF_RED;
+  if (buff?.phase) return PHASE_COLORS[buff.phase].main === '#cfe3f2' ? '#7f97ab' : PHASE_COLORS[buff.phase].main;
+  return ROOF_RED;
+}
+
+/** Hall used for blueprint buildings: plaster walls, coloured roof, a banner and a small detail. */
+function Hall({ type }: { type: BuildingId }) {
+  const color = hallColor(type);
+  return (
+    <g>
+      <IsoBox s={0.7} h={8} color={STONE} />
+      <IsoBox s={0.56} h={26} z={8} color={PLASTER} />
+      <IsoRoof s={0.74} base={34} rise={24} color={color} />
+      <IsoBox s={0.3} h={10} z={50} color={PLASTER} />
+      <IsoRoof s={0.4} base={60} rise={14} color={color} />
+      <line x1="30" y1="-4" x2="30" y2="-56" stroke="#4a2e18" strokeWidth="2" />
+      <path d="M30 -56 h14 v22 l-7 -5 l-7 5 z" fill={color} stroke="#2a1a10" strokeWidth="1" />
+      {type === 'stables' && <path d="M-46 6 q6 -14 16 -10 l4 -6 l3 6 l-2 8 h-6 l-2 10 h-3 l-1 -8 h-6 l-1 8 h-3 z" fill="#6a4a2a" />}
+      {type === 'archeryRange' && (
+        <g transform="translate(-40 2)">
+          <circle r="9" fill="#fff" stroke="#c0392b" strokeWidth="3" />
+          <circle r="3" fill="#c0392b" />
+        </g>
+      )}
+      {type === 'trainingGround' && <path d="M-48 8 l14 -18 M-34 8 l-14 -18" stroke="#7a5232" strokeWidth="3" />}
+      {type === 'riverHarbour' && <path d="M-56 10 q14 8 28 0 l-4 -6 h-20 z M-42 4 v-18 l10 12 z" fill="#8a5a32" stroke="#2a1a10" strokeWidth="0.8" />}
+      {type === 'granaryShrine' && <circle cx="-40" cy="0" r="7" fill="#f2a3b8" stroke="#d9748f" />}
+      {type === 'hallOfRecords' && <rect x="-48" y="-8" width="14" height="12" fill="#efe6d2" stroke="#6b4a2b" />}
+      {type === 'windPavilion' && <path d="M-46 4 l10 -16 a18 18 0 0 1 10 14 z" fill="#fbf5e8" stroke="#9c7f3c" />}
+      {type === 'bulwarkHall' && <circle cx="-40" cy="0" r="8" fill="#9a6a2c" stroke="#5a3a14" strokeWidth="2" />}
+    </g>
+  );
+}
+
 /** A building drawn at a tile centre (0, 0). */
 export function IsoBuilding({ type }: { type: BuildingId }) {
+  if (buildings[type].blueprint && type !== 'marketplace') return <Hall type={type} />;
   switch (type) {
     case 'watchtower':
       return (
@@ -75,6 +121,21 @@ export function IsoBuilding({ type }: { type: BuildingId }) {
           </g>
         </g>
       );
+    case 'teahouse':
+      return (
+        <g>
+          <IsoBox s={0.6} h={24} color={WOOD} />
+          <IsoRoof s={0.72} base={24} rise={14} color="#2f6a4a" />
+          <IsoBox s={0.42} h={18} z={34} color={PLASTER} />
+          <IsoRoof s={0.56} base={52} rise={20} color="#2f6a4a" />
+          {[-22, 22].map((x) => (
+            <g key={x}>
+              <line x1={x} y1={-30} x2={x} y2={-22} stroke="#2a1a10" />
+              <ellipse cx={x} cy={-17} rx="5" ry="7" fill="#ff7a3a" stroke="#8a2a10" />
+            </g>
+          ))}
+        </g>
+      );
     case 'marketplace':
       return (
         <g>
@@ -91,6 +152,8 @@ export function IsoBuilding({ type }: { type: BuildingId }) {
           <circle cx="4" cy="12" r="3.5" fill="#e0323c" />
         </g>
       );
+    default:
+      return <Hall type={type} />;
   }
 }
 

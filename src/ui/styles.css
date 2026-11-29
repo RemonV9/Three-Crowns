@@ -451,6 +451,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .gdx-row.is-spd dt { background: linear-gradient(#2a9a9a, #1a6a6a); }
 .gdx-row.is-chg dt { background: linear-gradient(#b8902a, #7a5a14); }
 .gdx-row.is-bt dt { background: linear-gradient(#c0682a, #8a4414); }
+.gdx-row.is-bond dt { background: linear-gradient(#d9608a, #9a2a5a); }
+.gdx-bond-xp { font-size: 12px; color: #7a5a3a; }
 .gdx-note { margin: 4px 0; font-size: 13px; color: #8a3a14; }
 .gdx-block { margin-top: 8px; }
 .gdx-block h4 { margin: 0 0 2px; font-size: 14px; color: #7a2a14; }

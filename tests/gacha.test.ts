@@ -108,15 +108,14 @@ describe('duplicates and Breakthrough', () => {
     expect(r.outcomes.map((o) => o.type)).toEqual(['new', 'breakthrough', 'new']);
   });
 
-  it('Breakthrough stops at 5; further duplicates refund seals', () => {
+  it('Breakthrough stops at 5; further duplicates become blueprints', () => {
     const r = applyPulls({ a3: 4 }, [
       { id: 'a3', stars: 3 },
       { id: 'a3', stars: 3 },
       { id: 'a3', stars: 3 },
     ]);
     expect(r.roster.a3).toBe(gachaConfig.maxBreakthrough);
-    expect(r.refund).toBe(2 * gachaConfig.excessRefund);
-    expect(r.outcomes.map((o) => o.type)).toEqual(['breakthrough', 'refund', 'refund']);
+    expect(r.outcomes.map((o) => o.type)).toEqual(['breakthrough', 'blueprint', 'blueprint']);
   });
 });
 
@@ -136,7 +135,7 @@ describe('game state: raising the Banner', async () => {
     const one = raiseBanner(s, 1, createRng(1), pool)!;
     expect(one.state.seals).toBe(10);
     const ten = raiseBanner(one.state, 10, createRng(2), pool)!;
-    expect(ten.state.seals).toBe(ten.outcomes.filter((o) => o.type === 'refund').length);
+    expect(ten.state.seals).toBe(0);
     expect(ten.pulls).toHaveLength(10);
   });
 

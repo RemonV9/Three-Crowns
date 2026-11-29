@@ -1,4 +1,3 @@
-import type { Formation } from '../engine/formation';
 import type { Phase, Row, Stats, StratagemDef, UnitSpec, WeaponType } from '../engine/types';
 import { generalStratagems as S } from './stratagems';
 import { progressionConfig } from './gachaConfig';
@@ -265,14 +264,3 @@ export function toUnitSpec(general: General, row: Row, slot: number, oath?: stri
 
 /** Everyone who can come out of the Banner. */
 export const bannerPool: PoolEntry[] = generals.filter((g) => g.inGacha).map((g) => ({ id: g.id, stars: g.stars }));
-
-/** Turns a formation into battle units, applying each general's Breakthrough. */
-export function formationToSpecs(f: Formation, roster: Readonly<Record<string, number>> = {}): UnitSpec[] {
-  const specs: UnitSpec[] = [];
-  for (const row of ['front', 'back'] as const) {
-    f[row].forEach((id, slot) => {
-      if (id) specs.push(toUnitSpec(getGeneral(id), row, slot, undefined, roster[id] ?? 0));
-    });
-  }
-  return specs;
-}

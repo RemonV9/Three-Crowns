@@ -1,4 +1,6 @@
 import { buildings, cityConfig, type BuildingId, type Cost, type ProductId, type ResourceId } from '../data/buildings';
+import { bondConfig } from '../data/bond';
+import type { Phase, WeaponType } from './types';
 
 const HOUR = 3_600_000;
 
@@ -15,22 +17,22 @@ export interface Building {
   stored: number;
   /** Construction or upgrade in progress. */
   work?: { toLevel: number; endsAt: number };
+  /** Blueprint buildings: progress toward the next level (0–1). */
+  exp?: number;
 }
 
 export interface City {
   buildings: Building[];
   resources: Record<ResourceId, number>;
-  /** Buildings a general has proposed (unlocks `startsLocked` ones). */
-  unlocked: BuildingId[];
   nextUid: number;
 }
 
 export function newCity(): City {
-  return { buildings: [], resources: { ...cityConfig.startingResources }, unlocked: [], nextUid: 1 };
+  return { buildings: [], resources: { ...cityConfig.startingResources }, nextUid: 1 };
 }
 
 export function ratePerHour(type: BuildingId, level: number): number {
-  if (level <= 0) return 0;
+  if (level <= 0 || !buildings[type].produces) return 0;
   const def = buildings[type];
   return def.baseRate * def.rateGrowth ** (level - 1);
 }
@@ -70,8 +72,9 @@ function pay(resources: Record<ResourceId, number>, cost: Cost): Record<Resource
   return next;
 }
 
-export function isUnlocked(city: City, type: BuildingId): boolean {
-  return !buildings[type].startsLocked || city.unlocked.includes(type);
+/** Blueprint buildings come only from generals' blueprints, never from the build menu. */
+export function isBuildable(type: BuildingId): boolean {
+  return !buildings[type].blueprint;
 }
 
 export function countOf(city: City, type: BuildingId): number {
@@ -106,7 +109,7 @@ export function build(
   y: number,
   now: number,
 ): { city: City } | { error: BuildError } {
-  if (!isUnlocked(city, type)) return { error: 'locked' };
+  if (!isBuildable(type)) return { error: 'locked' };
   if (countOf(city, type) >= buildings[type].maxCount) return { error: 'limit' };
   if (!tileFree(city, x, y)) return { error: 'tile' };
   const cost = buildings[type].buildCost;
@@ -128,6 +131,7 @@ export function upgrade(city: City, uid: string, now: number): { city: City } | 
   const b = city.buildings.find((x) => x.uid === uid);
   if (!b) return { error: 'tile' };
   if (b.work) return { error: 'busy' };
+  if (buildings[b.type].blueprint) return { error: 'locked' };
   if (b.level >= buildings[b.type].maxLevel) return { error: 'maxLevel' };
   const toLevel = b.level + 1;
   const cost = upgradeCost(b.type, toLevel);
@@ -144,19 +148,84 @@ export function upgrade(city: City, uid: string, now: number): { city: City } | 
  */
 export function collect(city: City, uid: string, now: number): { city: City; product: ProductId; amount: number } {
   const b = city.buildings.find((x) => x.uid === uid);
-  if (!b || b.level <= 0) return { city, product: 'rice', amount: 0 };
+  const product = b ? buildings[b.type].produces : undefined;
+  if (!b || b.level <= 0 || !product) return { city, product: product ?? 'rice', amount: 0 };
   const total = pending(b, now);
   const amount = Math.floor(total);
-  const product = buildings[b.type].produces;
   if (amount <= 0) return { city, product, amount: 0 };
   const updated: Building = { ...b, stored: total - amount, since: now };
   const resources = { ...city.resources };
-  if (product !== 'seals') resources[product] += amount;
+  if (product !== 'seals' && product !== 'gifts') resources[product] += amount;
   return { city: { ...city, resources, buildings: city.buildings.map((x) => (x.uid === uid ? updated : x)) }, product, amount };
 }
 
-export function unlockBuilding(city: City, type: BuildingId): City {
-  return city.unlocked.includes(type) ? city : { ...city, unlocked: [...city.unlocked, type] };
+/** First free tile, searching outward from the middle of the town. */
+export function firstFreeTile(city: City): { x: number; y: number } | null {
+  const cx = (cityConfig.gridCols - 1) / 2;
+  const cy = (cityConfig.gridRows - 1) / 2;
+  const tiles: { x: number; y: number; d: number }[] = [];
+  for (let y = 0; y < cityConfig.gridRows; y++)
+    for (let x = 0; x < cityConfig.gridCols; x++) tiles.push({ x, y, d: Math.abs(x - cx) + Math.abs(y - cy) + x * 0.001 });
+  tiles.sort((a, b) => a.d - b.d);
+  return tiles.find((t) => tileFree(city, t.x, t.y)) ?? null;
+}
+
+export type BlueprintResult =
+  | { kind: 'built'; level: number }
+  | { kind: 'exp'; level: number; exp: number; levelsGained: number }
+  | { kind: 'max' }
+  | { kind: 'noSpace' };
+
+/**
+ * A blueprint for a building: builds it at a free tile if it does not exist
+ * yet, otherwise adds EXP (★3 0.33, ★4 0.5, ★5 0.75 of a level).
+ */
+export function applyBlueprint(city: City, type: BuildingId, stars: 3 | 4 | 5, now: number): { city: City; result: BlueprintResult } {
+  const def = buildings[type];
+  const existing = city.buildings.find((b) => b.type === type);
+  if (!existing) {
+    const tile = firstFreeTile(city);
+    if (!tile) return { city, result: { kind: 'noSpace' } };
+    const b: Building = { uid: `b${city.nextUid}`, type, x: tile.x, y: tile.y, level: 1, since: now, stored: 0, exp: 0 };
+    return { city: { ...city, buildings: [...city.buildings, b], nextUid: city.nextUid + 1 }, result: { kind: 'built', level: 1 } };
+  }
+  if (existing.level >= def.maxLevel) return { city, result: { kind: 'max' } };
+  let level = existing.level;
+  let exp = (existing.exp ?? 0) + bondConfig.blueprintExp[stars];
+  let gained = 0;
+  while (exp >= 1 - 1e-9 && level < def.maxLevel) {
+    exp -= 1;
+    level += 1;
+    gained += 1;
+  }
+  if (level >= def.maxLevel) exp = 0;
+  exp = Math.max(0, Math.round(exp * 1000) / 1000);
+  // Bank production at the old level before the level changes.
+  const stored = gained > 0 ? pending(existing, now) : existing.stored;
+  const since = gained > 0 ? now : existing.since;
+  const updated: Building = { ...existing, level, exp, stored, since };
+  return {
+    city: { ...city, buildings: city.buildings.map((b) => (b.uid === existing.uid ? updated : b)) },
+    result: { kind: 'exp', level, exp, levelsGained: gained },
+  };
+}
+
+export interface CityBuffs {
+  weapon: Partial<Record<WeaponType, number>>;
+  phase: Partial<Record<Phase, number>>;
+}
+
+/** Attack/HP bonus from blueprint buildings: +2% per level for matching generals. */
+export function cityBuffs(city: City): CityBuffs {
+  const buffs: CityBuffs = { weapon: {}, phase: {} };
+  for (const b of city.buildings) {
+    const bp = buildings[b.type].blueprint;
+    if (!bp || b.level <= 0) continue;
+    const value = b.level * bondConfig.buildingBuffPerLevel;
+    if (bp.buff.weapon) buffs.weapon[bp.buff.weapon] = (buffs.weapon[bp.buff.weapon] ?? 0) + value;
+    if (bp.buff.phase) buffs.phase[bp.buff.phase] = (buffs.phase[bp.buff.phase] ?? 0) + value;
+  }
+  return buffs;
 }
 
 /** True once the Watchtower stands (it opens the Battle menu). */

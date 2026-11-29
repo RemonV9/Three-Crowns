@@ -162,13 +162,14 @@ export function TownScene({ city, now, selected, plops, onTile, onBuilding }: Pr
         </g>,
       );
     }
-    if (b.level > 0 && pending(b, now) >= 1) {
+    const product = buildings[b.type].produces;
+    if (product && b.level > 0 && pending(b, now) >= 1) {
       overlays.push(
         <g key={`r${b.uid}`} transform={`translate(${p.sx + 26} ${p.sy - 96})`} onClick={() => onBuilding(b)}>
           <g className="town-bubble">
             <path d="M0 18 L-6 10 L6 10 Z" fill="#fffaf0" />
             <circle r="16" fill="#fffaf0" stroke="#e8c26a" strokeWidth="3" />
-            <ResourceIcon id={buildings[b.type].produces} size={20} x={-10} y={-10} />
+            <ResourceIcon id={product} size={20} x={-10} y={-10} />
           </g>
         </g>,
       );

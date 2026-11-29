@@ -28,6 +28,7 @@ describe('save files', () => {
     const table: Migrations = { 0: (s) => ({ ...s, seals: s.bannerSeals }) };
     const old = JSON.stringify({ version: 0, savedAt: 5, state: { bannerSeals: 42, roster: { xu_lan: 0 } } });
     table[1] = (s) => s;
+    table[2] = (s) => s;
     const result = deserialize(old, table);
     expect(result.ok && result.state.seals).toBe(42);
     expect(result.ok && result.migratedFrom).toBe(0);
@@ -54,14 +55,29 @@ describe('save files', () => {
           { uid: 'b2', type: 'castle', x: 2, y: 1, level: 1 },
           { uid: 'b3', type: 'lumberMill', x: 1, y: 1, level: 1 },
         ],
-        unlocked: ['marketplace', 'moon'],
       },
     });
     expect(s.city.resources.rice).toBe(0);
     expect(s.city.resources.iron).toBe(10);
     expect(s.city.buildings.map((b) => [b.type, b.level])).toEqual([['forge', 10]]);
-    expect(s.city.unlocked).toEqual(['marketplace']);
     expect(s.city.nextUid).toBe(2);
+  });
+
+  it('migrates a version-2 save (before Bond)', () => {
+    const v2 = JSON.stringify({ version: 2, savedAt: 1, state: { seals: 3, roster: { xu_lan: 0 }, city: { buildings: [] } } });
+    const r = deserialize(v2);
+    expect(r.ok && r.state.bond).toEqual({});
+    expect(r.ok && r.state.gifts).toEqual({});
+  });
+
+  it('repairs bond and gifts', () => {
+    const s = sanitizeState({
+      roster: { xu_lan: 0 },
+      bond: { xu_lan: { xp: -5, lastTalk: 'x', scenesSeen: [3, 'a'], blueprintsClaimed: [2] }, nobody: { xp: 9 } },
+      gifts: { plumWine: 2.7, gold: 5 },
+    });
+    expect(s.bond).toEqual({ xu_lan: { xp: 0, lastTalk: 0, scenesSeen: [3], blueprintsClaimed: [2] } });
+    expect(s.gifts).toEqual({ plumWine: 2 });
   });
 
   it('rejects an old save with no migration path', () => {

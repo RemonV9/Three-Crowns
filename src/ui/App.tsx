@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { gachaConfig, newGameConfig } from '../data/gachaConfig';
-import { bannerPool, formationToSpecs, generals } from '../data/generals';
+import { bannerPool, generals } from '../data/generals';
+import { teamSpecs } from '../engine/progression';
+import { rewardBattleBond } from '../engine/bond';
+import { members } from '../engine/formation';
 import { strings } from '../data/strings';
 import type { Formation } from '../engine/formation';
 import { createRng } from '../engine/rng';
@@ -53,7 +56,7 @@ export function App() {
   };
 
   const winSkirmish = () => {
-    setGame((g) => addSeals(g, newGameConfig.skirmishReward));
+    setGame((g) => rewardBattleBond(addSeals(g, newGameConfig.skirmishReward), members(g.formation)));
     return strings.battle.reward(newGameConfig.skirmishReward);
   };
 
@@ -114,13 +117,13 @@ export function App() {
         framed(
           'battle',
           battleUnlocked(game.city) ? (
-            <BattleScreen team={formationToSpecs(game.formation, game.roster)} gold={game.city.resources.gold} onVictory={winSkirmish} />
+            <BattleScreen team={teamSpecs(game)} gold={game.city.resources.gold} onVictory={winSkirmish} />
           ) : (
             <PlaceholderScreen screen="battle" text={strings.city.battleLocked} />
           ),
         )
       ) : screen === 'generals' ? (
-        framed('generals', <GeneralsScreen roster={game.roster} />)
+        framed('generals', <GeneralsScreen game={game} />)
       ) : screen === 'formation' ? (
         framed(
           'formation',

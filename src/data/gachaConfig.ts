@@ -10,9 +10,8 @@ export const gachaConfig = {
   pity: 60,
   /** A ten-pull always contains at least one general of this many stars. */
   tenPullMinStars: 4 as const,
+  /** Duplicates beyond this become blueprints for the general's building. */
   maxBreakthrough: 5,
-  /** A duplicate beyond max Breakthrough returns this many Banner Seals. */
-  excessRefund: 1,
 };
 
 export type GachaConfig = typeof gachaConfig;
