@@ -72,9 +72,16 @@ export function HeadBack({ a }: { a: Appearance }) {
   );
 }
 
-export function Face({ a }: { a: Appearance }) {
+export function Face({ a, uid = 'face' }: { a: Appearance; uid?: string }) {
   return (
     <g>
+      <defs>
+        <radialGradient id={`${uid}-skin`} cx="45%" cy="40%" r="62%">
+          <stop offset="0" stopColor={a.skin} />
+          <stop offset="0.72" stopColor={a.skin} />
+          <stop offset="1" stopColor={a.skinShade} />
+        </radialGradient>
+      </defs>
       <path d="M-9 30 L-10 60 L10 60 L9 30 Z" fill={a.skin} />
       <path d="M-9 30 L-9.6 46 Q0 50 9.6 46 L9 30 Z" fill={a.skinShade} opacity="0.75" />
       <ellipse cx="-35" cy="4" rx="5" ry="8" fill={a.skin} stroke={a.skinShade} strokeWidth="1" />
@@ -85,7 +92,7 @@ export function Face({ a }: { a: Appearance }) {
             ? 'M-38 -8 C-38 -42 38 -42 38 -8 C38 18 26 36 0 40 C-26 36 -38 18 -38 -8 Z'
             : 'M-36 -8 C-36 -42 36 -42 36 -8 C36 14 24 34 0 42 C-24 34 -36 14 -36 -8 Z'
         }
-        fill={a.skin}
+        fill={`url(#${uid}-skin)`}
         stroke={a.skinShade}
         strokeWidth="1.2"
       />
@@ -126,10 +133,12 @@ function Eye({ a, expression, uid }: { a: Appearance; expression: Expression; ui
       </defs>
       <path d={sclera} fill="#fffaf4" />
       <g clipPath={`url(#${uid}-clip)`}>
-        <ellipse cx="0.5" cy={1.5 + lookDown} rx="6.2" ry={irisRy} fill={`url(#${uid}-iris)`} />
-        <ellipse cx="0.5" cy={2 + lookDown} rx="2.8" ry="4" fill="#0d0706" />
-        <circle cx="3" cy={-2 + lookDown} r="2.2" fill="#fff" />
-        <circle cx="-2" cy={5 + lookDown} r="1" fill="#fff" opacity="0.8" />
+        <ellipse cx="0.5" cy={1.5 + lookDown} rx="6.8" ry={irisRy + 0.6} fill={`url(#${uid}-iris)`} stroke="#120b0a" strokeWidth="0.8" />
+        <ellipse cx="0.5" cy={2 + lookDown} rx="2.9" ry="4.2" fill="#0d0706" />
+        <path d={`M-4 ${6 + lookDown} Q0.5 ${9.5 + lookDown} 5 ${6 + lookDown}`} stroke="#ffffff" strokeWidth="1.2" fill="none" opacity="0.55" />
+        <ellipse cx="3.2" cy={-2.2 + lookDown} rx="2.4" ry="2.8" fill="#fff" />
+        <circle cx="-2.4" cy={4.6 + lookDown} r="1.1" fill="#fff" opacity="0.85" />
+        <path d="M-14 -16 L14 -16 L14 -4 Q0 -10 -14 -2 Z" fill="#000" opacity="0.08" />
         {expression === 'angry' && <path d="M-14 -1 L14 -9 L14 -16 L-14 -16 Z" fill={a.skin} />}
         {a.eyes.shape === 'sleepy' && expression === 'neutral' && <path d="M-14 0 L14 -2 L14 -16 L-14 -16 Z" fill={a.skin} />}
         {expression === 'sad' && <path d="M-14 -7 L14 -2 L14 -16 L-14 -16 Z" fill={a.skin} />}
@@ -141,7 +150,11 @@ function Eye({ a, expression, uid }: { a: Appearance; expression: Expression; ui
       ) : a.eyes.shape === 'sleepy' && expression === 'neutral' ? (
         <path d="M-11 0.5 Q1 -3 12 -1.5 L14 -3.5" stroke={lidColor} strokeWidth="2.6" fill="none" strokeLinecap="round" />
       ) : (
-        <path d={lid} stroke={lidColor} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <g>
+          <path d={lid} stroke={lidColor} strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={narrow ? 'M9 -3.5 L15.5 -7 L12 -1.5 Z' : 'M9 -4.5 L15 -8 L12 -2 Z'} fill={lidColor} />
+          <path d={narrow ? 'M-6 -7.5 Q2 -11 9 -7' : 'M-6 -9 Q2 -13 9 -8.5'} stroke={lidColor} strokeWidth="0.8" fill="none" opacity="0.4" />
+        </g>
       )}
       {a.makeup && <path d="M8 -3 L15 -6" stroke={a.makeup} strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />}
       <path d="M-5 8.5 Q1 10.5 6 7.5" stroke={lidColor} strokeWidth="0.8" fill="none" opacity="0.45" />
@@ -208,11 +221,12 @@ export function Features({ a, expression, uid }: { a: Appearance; expression: Ex
           <path d="M-8 21 Q-10 24 -8.5 26.5 M8 21 Q10 24 8.5 26.5" opacity="0.45" />
         </g>
       )}
-      <g transform="translate(15 6)">
+      <path d="M-34 -14 Q-18 -6 0 -9 Q18 -6 34 -14 L34 -30 L-34 -30 Z" fill={a.skinShade} opacity="0.35" />
+      <g transform="translate(15 6) scale(1.08)">
         <Eye a={a} expression={expression} uid={`${uid}-r`} />
         <Brow a={a} expression={expression} />
       </g>
-      <g transform="translate(-15 6) scale(-1 1)">
+      <g transform="translate(-15 6) scale(-1.08 1.08)">
         <Eye a={a} expression={expression} uid={`${uid}-l`} />
         <Brow a={a} expression={expression} />
       </g>
@@ -260,7 +274,12 @@ export function HairFront({ a }: { a: Appearance }) {
       {style === 'slicked' ? (
         <path d="M-20 -40 C-10 -46 10 -46 20 -40 M-28 -32 C-14 -40 14 -40 28 -32" stroke={highlight} strokeWidth="1.6" fill="none" opacity="0.7" />
       ) : (
-        <path d="M-26 -38 C-12 -46 12 -46 26 -38" stroke={highlight} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.8" />
+        <g>
+          <path d="M-28 -31 Q-20 -40 -8 -42" stroke={highlight} strokeWidth="4.5" fill="none" strokeLinecap="round" opacity="0.8" />
+          <path d="M8 -42 Q20 -40 28 -31" stroke={highlight} strokeWidth="4.5" fill="none" strokeLinecap="round" opacity="0.8" />
+          <path d="M-20 -38 Q-12 -43 -4 -44" stroke="#ffffff" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.4" />
+          <path d="M-6 -48 C-12 -34 -16 -24 -18 -14 M8 -48 C10 -36 12 -26 14 -16 M-22 -42 C-28 -30 -32 -18 -33 -6 M24 -42 C30 -30 32 -18 33 -6" stroke={shade} strokeWidth="1" fill="none" opacity="0.5" />
+        </g>
       )}
       {a.accessories.includes('sideLocks') && (
         <g fill={color} stroke={shade} strokeWidth="1">

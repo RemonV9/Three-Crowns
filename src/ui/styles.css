@@ -532,3 +532,6 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .advisor-box p { margin: 2px 0 6px; font-size: 14px; line-height: 1.4; }
 .advisor-box .btn-small { float: right; color: #fff6e0; background: #8e1b1b; border-color: var(--gold); }
 @keyframes advisor-in { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* Dark outline so chibis read clearly on bright backgrounds */
+.art-chibi { filter: drop-shadow(0 0 0.7px #1a0f0a) drop-shadow(0 0 0.7px #1a0f0a); overflow: visible; }

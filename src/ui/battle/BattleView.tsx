@@ -6,7 +6,7 @@ import type { BattleEvent, StatusType, Unit, UnitSpec } from '../../engine/types
 import { PHASE_COLORS } from '../theme';
 import { lungePosition, slotPosition, type Point } from './layout';
 import { StatusIcon } from './StatusIcon';
-import { UnitFigure } from './UnitFigure';
+import { EnemyFigure } from './EnemyFigure';
 import { GeneralArt } from '../art/GeneralArt';
 import { play as playSfx } from '../audio/audio';
 import { generalsById } from '../../data/generals';
@@ -514,7 +514,7 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
                         expression={v.down ? 'sad' : cheering ? 'happy' : poses[u.uid] === 'attack' || poses[u.uid] === 'cast' ? 'angry' : 'neutral'}
                       />
                     ) : (
-                      <UnitFigure phase={u.phase} weapon={u.weapon} side={u.side} />
+                      <EnemyFigure look={u.id} phase={u.phase} weapon={u.weapon} mirrored={u.side === 'enemy'} />
                     )}
                   </div>
                 </div>
@@ -584,7 +584,7 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
                   {p.general ? (
                     <GeneralArt id={p.id} variant="portrait" expression="angry" />
                   ) : (
-                    <UnitFigure phase={p.phase} weapon={p.weapon} side="enemy" />
+                    <EnemyFigure look={p.id} phase={p.phase} weapon={p.weapon} />
                   )}
                 </div>
               ))}

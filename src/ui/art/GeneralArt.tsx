@@ -4,7 +4,7 @@ import { generalsById } from '../../data/generals';
 import type { WeaponType } from '../../engine/types';
 import { UnitFigure } from '../battle/UnitFigure';
 import { PHASE_COLORS } from '../theme';
-import { CardBackdrop, CardFrame, KingdomEmblem, PhaseIcon } from './CardParts';
+import { CardBackdrop, CardFrame, KingdomEmblem, PhaseGlyph } from './CardParts';
 import { Bust, BustPropBack, BustPropFront, ChibiBody, ChibiWeapon } from './body';
 import { Face, Features, HairBack, HairFront, HeadBack, HeadFront, type Expression } from './head';
 
@@ -28,13 +28,13 @@ function Chibi({ a, weapon, expression, uid }: { a: Appearance; weapon: WeaponTy
     <svg viewBox="0 0 100 130" className="general-art art-chibi">
       <ellipse cx="50" cy="125" rx="26" ry="4.5" fill="rgba(0,0,0,0.4)" />
       <g transform={`translate(50 125) scale(${CHIBI_SCALE[a.build]}) translate(-50 -125)`}>
-      <g transform="translate(50 44) scale(0.62)">
+      <g transform="translate(50 42) scale(0.68)">
         <HeadBack a={a} />
         <HairBack a={a} />
       </g>
       <ChibiBody a={a} />
-      <g transform="translate(50 44) scale(0.62)">
-        <Face a={a} />
+      <g transform="translate(50 42) scale(0.68)">
+        <Face a={a} uid={uid} />
         <Features a={a} expression={expression} uid={uid} />
         <HairFront a={a} />
         <HeadFront a={a} />
@@ -55,7 +55,7 @@ function PortraitLayers({ a, weapon, expression, uid }: { a: Appearance; weapon:
       <BustPropBack weapon={weapon} a={a} />
       <Bust a={a} />
       <g transform="translate(100 96) scale(1.2)">
-        <Face a={a} />
+        <Face a={a} uid={uid} />
         <Features a={a} expression={expression} uid={uid} />
         <HairFront a={a} />
         <HeadFront a={a} />
@@ -140,7 +140,9 @@ export function GeneralArt({ id, variant, name, expression = 'neutral', classNam
         </linearGradient>
       </defs>
       <CardFrame name={general?.name ?? ''} stars={general?.stars ?? 3} uid={uid} />
-      <PhaseIcon phase={phase} size={36} x={12} y={12} />
+      <g transform="translate(12 12) scale(1.5)">
+        <PhaseGlyph phase={phase} />
+      </g>
       {general && <KingdomEmblem kingdom={general.kingdom} x={198} y={278} />}
     </svg>
   );

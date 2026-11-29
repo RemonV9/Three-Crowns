@@ -73,7 +73,22 @@ export function ChibiWeapon({ weapon }: { weapon: WeaponType }) {
 export function Bust({ a }: { a: Appearance }) {
   return (
     <g>
+      <defs>
+        <linearGradient id="bust-shade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#000" stopOpacity="0.28" />
+          <stop offset="0.3" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.7" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.32" />
+        </linearGradient>
+        <linearGradient id="bust-light" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.18" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
       <BustOutfit a={a} />
+      <path d="M36 220 C36 180 58 160 100 156 C142 160 164 180 164 220 Z" fill="url(#bust-shade)" pointerEvents="none" />
+      <path d="M40 220 C40 182 62 162 100 158 C138 162 160 182 160 220 Z" fill="url(#bust-light)" pointerEvents="none" />
+      <ellipse cx="100" cy="158" rx="24" ry="7" fill="#000" opacity="0.18" />
       {a.accessories.includes('featherCollar') && (
         <path
           d="M30 196 L40 172 L50 186 L58 160 L70 178 L80 152 L90 172 L100 150 L110 172 L120 152 L130 178 L142 160 L150 186 L160 172 L170 196 L150 190 L130 200 L100 192 L70 200 L50 190 Z"

@@ -4,6 +4,15 @@ import { PHASE_COLORS } from '../theme';
 
 /** Phase symbol in a coloured disc (cards, HUD, lists). */
 export function PhaseIcon({ phase, size = 24, x, y }: { phase: Phase; size?: number; x?: number; y?: number }) {
+  return (
+    <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24" className="phase-icon" aria-hidden>
+      <PhaseGlyph phase={phase} />
+    </svg>
+  );
+}
+
+/** The Phase icon as a group in a 24×24 box, for use inside another SVG. */
+export function PhaseGlyph({ phase }: { phase: Phase }) {
   const c = PHASE_COLORS[phase];
   const glyph: Record<Phase, string> = {
     wood: 'M12 4 C18 8 18 15 12 20 C6 15 6 8 12 4 Z M12 7 V19',
@@ -13,11 +22,11 @@ export function PhaseIcon({ phase, size = 24, x, y }: { phase: Phase; size?: num
     water: 'M12 3 C16 9 18 12 18 15 A6 6 0 0 1 6 15 C6 12 8 9 12 3 Z',
   };
   return (
-    <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24" className="phase-icon" aria-hidden>
+    <g>
       <circle cx="12" cy="12" r="11" fill={c.dark} stroke="#f4e3a6" strokeWidth="1.6" />
       <circle cx="12" cy="12" r="8.6" fill={c.main} />
       <path d={glyph[phase]} fill="#fff" fillRule="evenodd" stroke="#fff" strokeWidth="0.6" strokeLinejoin="round" opacity="0.95" />
-    </svg>
+    </g>
   );
 }
 
@@ -26,13 +35,13 @@ export function KingdomEmblem({ kingdom, x, y, size = 30 }: { kingdom: Kingdom; 
   const colors: Record<Kingdom, string> = { heartstead: '#e8c26a', jade: '#3fb68b', river: '#2f6fd6', mountain: '#b5542f' };
   const c = colors[kingdom];
   return (
-    <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <g transform={`translate(${x} ${y}) scale(${size / 24})`} aria-hidden>
       <circle cx="12" cy="12" r="11" fill="#1a1210" stroke={c} strokeWidth="1.8" />
       {kingdom === 'jade' && <circle cx="12" cy="12" r="6" fill="none" stroke={c} strokeWidth="3" />}
       {kingdom === 'river' && <path d="M5 10 q3.5 -3 7 0 t7 0 M5 15 q3.5 -3 7 0 t7 0" stroke={c} strokeWidth="2" fill="none" />}
       {kingdom === 'mountain' && <path d="M4 17 L10 7 L13 12 L15 9 L20 17 Z" fill={c} />}
       {kingdom === 'heartstead' && <path d="M12 18 C4 12 6 6 12 9 C18 6 20 12 12 18 Z" fill={c} />}
-    </svg>
+    </g>
   );
 }
 
