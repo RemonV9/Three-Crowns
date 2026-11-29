@@ -364,3 +364,27 @@
 .gp-gift:disabled { opacity: 0.4; }
 .gp-gift strong { color: var(--gold); }
 @keyframes rv-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Town life: villagers, river, clouds, upgraded buildings */
+.villager { will-change: transform; }
+.villager .vil-leg-a { animation: vil-step 0.5s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
+.villager .vil-leg-b { animation: vil-step 0.5s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: top center; }
+.villager .vil-body { animation: vil-bob 0.25s ease-in-out infinite alternate; }
+@keyframes vil-step { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }
+@keyframes vil-bob { to { transform: translateY(-1.2px); } }
+.town-scene .river-flow { stroke: #d6f0ff; stroke-width: 3; stroke-dasharray: 18 70; opacity: 0.55; animation: river-flow 4s linear infinite; }
+@keyframes river-flow { to { stroke-dashoffset: -88; } }
+.town-scene .boat { animation: boat-drift 14s ease-in-out infinite alternate; }
+@keyframes boat-drift { 0% { transform: translate(-150px, -75px) rotate(-1deg); } 100% { transform: translate(120px, 60px) rotate(1.5deg); } }
+.town-scene .cloud-shadow { fill: url(#cloud-shade); animation: cloud-drift 60s linear infinite; }
+.town-scene .cloud-shadow.slow { animation-duration: 90s; animation-delay: -40s; }
+@keyframes cloud-drift { from { transform: translate(-500px, 0); } to { transform: translate(2400px, 300px); } }
+.town-scene .lantern-glow { animation: lantern-glow 2.4s ease-in-out infinite; }
+@keyframes lantern-glow { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.45; } }
+.town-scene .lantern-sway { animation: lantern-sway 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
+@keyframes lantern-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.town-scene .tier-glow { animation: tier-glow 2.2s ease-in-out infinite; }
+@keyframes tier-glow { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .villager, .villager *, .town-scene .boat, .town-scene .cloud-shadow, .town-scene .river-flow { animation: none !important; }
+}
