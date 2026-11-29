@@ -17,6 +17,11 @@ import { FormationScreen } from './screens/FormationScreen';
 import { BannerScreen } from './banner/BannerScreen';
 import { HeartsteadScreen, type HubButton } from './city/HeartsteadScreen';
 import { deleteSave, loadGame, localStorageAdapter, saveGame } from '../save/storage';
+import { play as playSfx, setMusic, unlockAudio } from './audio/audio';
+import { SettingsPanel } from './components/SettingsPanel';
+import { Advisor } from './components/Advisor';
+import { nextTip } from '../data/tutorial';
+import { members } from '../engine/formation';
 
 const storage = localStorageAdapter();
 const initialLoad = loadGame(storage);
@@ -27,6 +32,25 @@ export function App() {
   const [game, setGame] = useState<GameState>(() => (initialLoad.ok ? initialLoad.state : newGame()));
   const [hasSave, setHasSave] = useState(initialLoad.ok);
   const started = useRef(false);
+
+  const [settings, setSettings] = useState(false);
+
+  // Audio: unlock on the first touch, a soft tap on every button, music per screen.
+  useEffect(() => {
+    const onDown = () => unlockAudio();
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as HTMLElement | null)?.closest('button')) playSfx('tap');
+    };
+    document.addEventListener('pointerdown', onDown, { capture: true });
+    document.addEventListener('click', onClick, { capture: true });
+    return () => {
+      document.removeEventListener('pointerdown', onDown, { capture: true });
+      document.removeEventListener('click', onClick, { capture: true });
+    };
+  }, []);
+  useEffect(() => {
+    if (screen !== 'battle') setMusic(screen === 'title' ? 'none' : 'town');
+  }, [screen]);
 
   // Finish construction in real time.
   useEffect(() => {
@@ -76,6 +100,16 @@ export function App() {
     );
   }
 
+  const tip = nextTip(game.tips, {
+    screen: screen as Exclude<ScreenId, 'title'>,
+    cleared: (id) => !!game.campaign.cleared[id],
+    rosterSize: Object.keys(game.roster).length,
+    teamSize: members(game.formation).length,
+    hasWatchtower: game.city.buildings.some((b) => b.type === 'watchtower'),
+    seals: game.seals,
+    anyBond: Object.values(game.bond).some((b) => b.xp > 0),
+  });
+
   const hub = (id: NavScreenId, extra: Partial<HubButton> = {}): HubButton => ({
     id,
     label: strings.hub[id as keyof typeof strings.hub],
@@ -96,7 +130,8 @@ export function App() {
         <HeartsteadScreen
           game={game}
           onChange={setGame}
-          hint={!game.campaign.cleared.c1m1 ? strings.campaign.townHint : null}
+          hint={tip ? null : undefined}
+          onSettings={() => setSettings(true)}
           left={[
             hub('battle', { big: true, badge: !game.campaign.cleared[currentMission(game).id] && !missionLock(game, currentMission(game), Date.now(), 5) }),
             hub('formation'),
@@ -118,6 +153,8 @@ export function App() {
       ) : screen === 'banner' ? (
         framed('banner', <BannerScreen game={game} onRaise={raise} />)
       ) : null}
+      {tip && <Advisor tip={tip} onDone={() => setGame((g) => ({ ...g, tips: [...g.tips, tip.id] }))} />}
+      {settings && <SettingsPanel onClose={() => setSettings(false)} onResetTips={() => setGame((g) => ({ ...g, tips: [] }))} />}
       <RotateNotice />
     </div>
   );

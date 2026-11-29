@@ -21,6 +21,7 @@ import { growthConfig } from '../../data/progression';
 import { blueprintBuildingOf, buildings } from '../../data/buildings';
 import { dialogue } from '../../data/dialogue';
 import { ResourceIcon } from '../city/ResourceIcon';
+import { play as playSfx } from '../audio/audio';
 import type { GameState } from '../../engine/state';
 import { strings } from '../../data/strings';
 import { powerOf } from '../../engine/power';
@@ -161,7 +162,11 @@ function Detail({ g, game, onChange, onPrev, onNext, onClose }: {
         {!owned && <p className="gdx-note">{g.inGacha ? t.notRecruited : t.storyOnly}</p>}
         {owned && (
           <div className="gdx-growth">
-            <GrowthButton label={t.train} cost={growthConfig.trainRice} resource="rice" error={errors.train} onClick={() => onChange((s) => train(s, g.id)?.state ?? s)} />
+            <GrowthButton label={t.train} cost={growthConfig.trainRice} resource="rice" error={errors.train} onClick={() => {
+                const r = train(game, g.id);
+                if (r && r.to > r.from) playSfx('levelUp');
+                onChange((s) => train(s, g.id)?.state ?? s);
+              }} />
             <GrowthButton label={t.forge} cost={nextWeaponCost(game, g.id)} resource="iron" error={errors.forge} onClick={() => onChange((s) => forgeWeapon(s, g.id) ?? s)} />
             <GrowthButton label={t.raiseSkill} cost={nextSkillCost(game, g.id)} resource="gold" error={errors.skill} onClick={() => onChange((s) => raiseSkill(s, g.id) ?? s)} />
           </div>

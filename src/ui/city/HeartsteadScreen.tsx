@@ -26,6 +26,7 @@ import { dialogue } from '../../data/dialogue';
 import { canTalk, markSceneSeen, pendingBlueprints, pendingScene } from '../../engine/bond';
 import { createRng } from '../../engine/rng';
 import { generals } from '../../data/generals';
+import { play as playSfx } from '../audio/audio';
 import './city.css';
 
 const t = strings.city;
@@ -46,6 +47,7 @@ interface Props {
   onChange: (update: (g: GameState) => GameState) => void;
   /** A nudge shown at the bottom of the town (e.g. where to go next). */
   hint?: string | null;
+  onSettings: () => void;
   left: HubButton[];
   right: HubButton[];
 }
@@ -120,7 +122,7 @@ function RoundButton({ b }: { b: HubButton }) {
 }
 
 /** Heartstead: the town is the home screen; everything else opens from its buttons. */
-export function HeartsteadScreen({ game, onChange, hint, left, right }: Props) {
+export function HeartsteadScreen({ game, onChange, hint, onSettings, left, right }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [selection, setSelection] = useState<Selection>(null);
   const [plops, setPlops] = useState<Plop[]>([]);
@@ -163,6 +165,7 @@ export function HeartsteadScreen({ game, onChange, hint, left, right }: Props) {
     const preview = collectBuilding(game, b.uid, at, createRng(seed));
     if (preview.amount <= 0) return;
     onChange((g) => collectBuilding(g, b.uid, at, createRng(seed)).state);
+    playSfx(preview.product === 'seals' ? 'coin' : 'plop');
     const id = at + Math.random();
     setPlops((p) => [...p, { id, x: b.x, y: b.y, product: preview.product, amount: preview.amount }]);
     setTimeout(() => setPlops((p) => p.filter((x) => x.id !== id)), 1100);
@@ -207,6 +210,9 @@ export function HeartsteadScreen({ game, onChange, hint, left, right }: Props) {
       <div className="town-plaque">
         <span>{strings.screens.heartstead.title}</span>
       </div>
+      <button type="button" className="town-gear" onClick={onSettings} aria-label={strings.settings.title}>
+        ⚙
+      </button>
       <div className="town-resources">
         {RESOURCES.map((r) => (
           <span key={r} className="town-res" title={t.resources[r]}>
@@ -255,7 +261,7 @@ export function HeartsteadScreen({ game, onChange, hint, left, right }: Props) {
           ) : null}
         </aside>
       )}
-      {!selection && (hint || city.buildings.length === 0) && <p className="town-hint">{hint ?? t.hint}</p>}
+      {!selection && hint !== null && (hint || city.buildings.length === 0) && <p className="town-hint">{hint ?? t.hint}</p>}
       {scene && dialogue[scene.id] && (
         <SceneView
           place={dialogue[scene.id]!.scenes[scene.level].place}

@@ -19,6 +19,7 @@ import {
 import type { BlueprintResult } from '../../engine/city';
 import type { GameState } from '../../engine/state';
 import { GeneralArt } from '../art/GeneralArt';
+import { play as playSfx } from '../audio/audio';
 
 const t = strings.townTalk;
 
@@ -53,7 +54,10 @@ export function GeneralTownPanel({ id, game, onChange, onScene }: Props) {
   const scene = pendingScene(game, id);
   const proposal = pendingBlueprints(game, id).length > 0;
 
-  const gainText = (gain: BondGain) => (gain.to > gain.from ? t.bondUp(gain.to) : t.gained(gain.gained));
+  const gainText = (gain: BondGain) => {
+    if (gain.to > gain.from) playSfx('levelUp');
+    return gain.to > gain.from ? t.bondUp(gain.to) : t.gained(gain.gained);
+  };
 
   const doTalk = () => {
     const gain = talk(game, id, now);

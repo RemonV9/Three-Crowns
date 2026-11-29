@@ -31,6 +31,7 @@ import { PhaseIcon } from '../art/CardParts';
 import { BattleView, type BattlePrefs, type BattleResult } from '../battle/BattleView';
 import '../battle/battle.css';
 import { ResourceIcon } from '../city/ResourceIcon';
+import { play as playSfx, setMusic } from '../audio/audio';
 import { SceneView } from '../story/SceneView';
 import { MapBackground, NodeIcon } from './MapArt';
 import { loadPrefs, savePrefs } from './prefs';
@@ -173,6 +174,9 @@ function Sortie({
 
 function ResultScreen({ run, onContinue }: { run: Extract<Run, { stage: 'result' }>; onContinue: () => void }) {
   const won = run.result.won;
+  useEffect(() => {
+    playSfx(won ? 'victory' : 'defeat');
+  }, [won]);
   return (
     <div className={`m-result${won ? ' is-victory' : ' is-defeat'}`}>
       <h2>{won ? t.victory : t.defeat}</h2>
@@ -204,6 +208,10 @@ export function CampaignScreen({ game, onChange, onFormation }: Props) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    setMusic(run?.stage === 'battle' ? 'battle' : 'town');
+  }, [run?.stage]);
 
   const stamina = staminaNow(game.campaign, now);
   const nextIn = nextStaminaIn(game.campaign, now);

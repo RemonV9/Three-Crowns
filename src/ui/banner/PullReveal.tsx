@@ -5,6 +5,7 @@ import type { PullOutcome } from '../../engine/gacha';
 import { GeneralArt } from '../art/GeneralArt';
 import { PhaseIcon } from '../art/CardParts';
 import { PHASE_COLORS } from '../theme';
+import { play as playSfx } from '../audio/audio';
 
 const t = strings.banner;
 const SUMMON_MS = 1300;
@@ -50,6 +51,11 @@ export function PullReveal({ outcomes, onClose }: { outcomes: PullOutcome[]; onC
   const [stage, setStage] = useState<'summon' | 'card' | 'summary'>('summon');
   const [index, setIndex] = useState(0);
   const best = Math.max(...outcomes.map((o) => o.stars)) as 3 | 4 | 5;
+
+  useEffect(() => {
+    if (stage === 'summon') playSfx('summon');
+    if (stage === 'card') playSfx(`reveal${outcomes[index]!.stars}` as 'reveal3');
+  }, [stage, index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (stage !== 'summon') return;

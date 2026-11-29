@@ -16,7 +16,7 @@ import { campaignConfig, chapter1 } from '../data/missions';
  * SAVE_VERSION and add a migration from the previous version, so older
  * saves keep working.
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface SaveFile {
   version: number;
@@ -35,6 +35,8 @@ export const migrations: Migrations = {
   3: (s) => ({ ...s, growth: {} }),
   // v5 added the campaign (Chapter 1) and stamina.
   4: (s) => ({ ...s, campaign: undefined }),
+  // v6 added tutorial tips.
+  5: (s) => ({ ...s, tips: [] }),
 };
 
 export type LoadResult =
@@ -162,6 +164,7 @@ export function sanitizeState(raw: Record<string, unknown>): GameState {
     gifts: sanitizeGifts(raw.gifts),
     growth: sanitizeGrowth(raw.growth, roster),
     campaign: sanitizeCampaign(raw.campaign),
+    tips: Array.isArray(raw.tips) ? raw.tips.filter((x): x is string => typeof x === 'string') : [],
   };
 }
 

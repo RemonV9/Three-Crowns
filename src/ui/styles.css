@@ -472,3 +472,58 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   .gdx { grid-template-columns: 1fr; }
   .gdx-arrow { display: none; }
 }
+
+/* Settings */
+.settings-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); }
+.settings { width: min(360px, 90vw); display: flex; flex-direction: column; gap: 10px; color: var(--text); background: rgba(20, 10, 8, 0.96) !important; }
+.settings h3 { margin: 0; color: var(--gold); text-align: center; }
+.settings-toggle { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; color: var(--text); background: rgba(0, 0, 0, 0.35); border: 1px solid #4a3a2a; border-radius: 8px; font-size: 15px; }
+.settings-toggle strong { color: var(--text-dim); }
+.settings-toggle.is-on strong { color: #9fe3c6; }
+.settings-note { margin: 0; font-size: 12px; color: var(--text-dim); text-align: center; }
+.settings .btn-seal { align-self: center; min-width: 140px; font-size: 16px; padding: 8px 20px; }
+.town-gear {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+  left: max(10px, env(safe-area-inset-left));
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--parchment);
+  background: rgba(20, 12, 10, 0.8);
+  border: 2px solid var(--gold-dim);
+  border-radius: 50%;
+}
+
+/* Xu Lan's tips */
+.advisor {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(96px, 22vh, 140px);
+  z-index: 75;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: min(560px, 92vw);
+  transform: translateX(-50%);
+  animation: advisor-in 350ms ease-out;
+  pointer-events: none;
+}
+.advisor-face { width: 70px; flex: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); }
+.advisor-face svg { display: block; width: 100%; height: auto; }
+.advisor-box {
+  position: relative;
+  flex: 1;
+  padding: 8px 12px;
+  color: #3a2416;
+  background: linear-gradient(#fbf4e2, #efe0bc);
+  border: 3px solid #b8904a;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+.advisor-box strong { color: #7a2a14; font-size: 13px; }
+.advisor-box p { margin: 2px 0 6px; font-size: 14px; line-height: 1.4; }
+.advisor-box .btn-small { float: right; color: #fff6e0; background: #8e1b1b; border-color: var(--gold); }
+@keyframes advisor-in { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translateX(-50%); } }

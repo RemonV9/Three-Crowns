@@ -141,6 +141,17 @@ export const strings = {
     starsHelp: '★ win · ★★ nobody falls · ★★★ also fast',
     townHint: 'Xu Lan is waiting at the gate. Tap Battle to begin.',
   },
+  tutorial: { ok: 'Got it' },
+  settings: {
+    title: 'Settings',
+    music: 'Music',
+    sound: 'Sound effects',
+    on: 'On',
+    off: 'Off',
+    resetTips: 'Show Xu Lan’s tips again',
+    note: 'Your progress is saved automatically on this device.',
+    close: 'Close',
+  },
   hub: {
     battle: 'Battle',
     formation: 'Formation',

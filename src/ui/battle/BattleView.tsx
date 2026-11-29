@@ -8,6 +8,7 @@ import { lungePosition, slotPosition, type Point } from './layout';
 import { StatusIcon } from './StatusIcon';
 import { UnitFigure } from './UnitFigure';
 import { GeneralArt } from '../art/GeneralArt';
+import { play as playSfx } from '../audio/audio';
 import { generalsById } from '../../data/generals';
 import type { OathDef } from '../../data/oaths';
 
@@ -207,7 +208,21 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
 
     const play = async (events: BattleEvent[]) => {
       let inStratagem = false;
+      let burstSound = false;
       for (const e of events) {
+        // Sounds (one hit sound per burst of simultaneous Stratagem hits).
+        if (e.type === 'damage' && (!inStratagem || !burstSound)) {
+          playSfx(e.crit ? 'crit' : 'hit');
+          if (inStratagem) burstSound = true;
+        } else if (e.type === 'heal' && !burstSound) {
+          playSfx('heal');
+          burstSound = inStratagem;
+        } else if (e.type === 'shield' && !burstSound) {
+          playSfx('shield');
+          burstSound = inStratagem;
+        } else if (e.type === 'defeated') playSfx('defeated');
+        else if (e.type === 'stratagem') playSfx('stratagem');
+        else if (e.type === 'oath') playSfx('oath');
         switch (e.type) {
           case 'roundStart':
             setRound(e.round);
@@ -309,6 +324,7 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
           // Next wave: the defeated enemies clear and new ones march in.
           await sleep(T.waveGap);
           battle.nextWave(waves[battle.wave]!);
+          playSfx('wave');
           for (const u of battle.units) positions[u.uid] ??= slotPosition(u.side, u.row, u.slot);
           setWave(battle.wave);
           setView(snapshot(battle));
