@@ -96,7 +96,7 @@ export function GeneralArt({ id, variant, name, expression = 'neutral', classNam
       <svg viewBox={variant === 'card' ? '0 0 240 320' : '0 0 200 220'} className={`general-art art-${variant} ${cls}`} style={style}>
         <rect width="240" height="320" rx={variant === 'card' ? 14 : 0} fill={colors.dark} />
         <circle cx="110" cy="130" r="64" fill={colors.main} />
-        <text x="110" y="148" textAnchor="middle" fontSize="52" fill="#fff" fontFamily="Georgia, serif">
+        <text x="110" y="148" textAnchor="middle" fontSize="52" fill="#fff" fontFamily="var(--font-display)">
           {initials}
         </text>
       </svg>

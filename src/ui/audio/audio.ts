@@ -21,7 +21,8 @@ export type Sfx =
   | 'reveal5'
   | 'wave'
   | 'oath'
-  | 'levelUp';
+  | 'levelUp'
+  | 'slide';
 
 export type Track = 'town' | 'battle' | 'none';
 
@@ -136,6 +137,10 @@ export function play(sfx: Sfx): void {
   switch (sfx) {
     case 'tap':
       tone({ freq: 880, to: 1200, dur: 0.05, type: 'triangle', gain: 0.12 });
+      break;
+    case 'slide':
+      noise(0.3, 700, 0.1, 0.02, 0.7, 2200);
+      tone({ freq: 140, to: 90, dur: 0.08, gain: 0.12, at: 0.3 });
       break;
     case 'hit':
       noise(0.09, 1400, 0.35, 0, 0.8);

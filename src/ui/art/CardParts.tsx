@@ -112,7 +112,7 @@ export function CardFrame({ name, stars, uid }: { name: string; stars: number; u
       ))}
       <g transform="translate(22 300) rotate(-90)">
         <rect x="0" y="-13" width={name.length * 9.5 + 22} height="22" rx="3" fill="rgba(20,10,8,0.78)" stroke={`url(#${uid}-gold)`} strokeWidth="1.2" />
-        <text x="11" y="3" className="card-name" fill="#fff6e0" fontSize="15" fontFamily="Georgia, serif" letterSpacing="1.5">
+        <text x="11" y="3" className="card-name" fill="#fff6e0" fontSize="15" fontFamily="var(--font-display)" letterSpacing="1.5">
           {name}
         </text>
       </g>

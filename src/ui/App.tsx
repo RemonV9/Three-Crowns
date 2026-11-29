@@ -11,6 +11,7 @@ import { TitleScreen } from './screens/TitleScreen';
 import { RotateNotice } from './components/RotateNotice';
 import { NavIcon } from './components/NavIcon';
 import { ScreenFrame } from './components/ScreenFrame';
+import { ScreenWipe } from './components/ScreenWipe';
 import { CampaignScreen } from './campaign/CampaignScreen';
 import { GeneralsScreen } from './screens/GeneralsScreen';
 import { FormationScreen } from './screens/FormationScreen';
@@ -52,6 +53,7 @@ export function App() {
   }, []);
   useEffect(() => {
     if (screen !== 'battle') setMusic(screen === 'title' ? 'none' : 'town');
+    if (screen !== 'title') playSfx('slide');
   }, [screen]);
 
   // Finish construction in real time.
@@ -161,6 +163,7 @@ export function App() {
       ) : screen === 'banner' ? (
         framed('banner', <BannerScreen game={game} onRaise={raise} />)
       ) : null}
+      <ScreenWipe key={screen} />
       {tip && <Advisor tip={tip} onDone={() => setGame((g) => ({ ...g, tips: [...g.tips, tip.id] }))} />}
       {settings && <SettingsPanel onClose={() => setSettings(false)} onResetTips={() => setGame((g) => ({ ...g, tips: [] }))} />}
       <RotateNotice />

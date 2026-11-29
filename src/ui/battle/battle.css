@@ -475,3 +475,29 @@
 @keyframes cutin-portrait { 0% { transform: translateX(-60%); opacity: 0; } 20% { transform: translateX(0); opacity: 1; } 80% { transform: translateX(4%); opacity: 1; } 100% { transform: translateX(10%); opacity: 0; } }
 @keyframes cutin-portrait-r { 0% { transform: translateX(60%); opacity: 0; } 20% { transform: translateX(0); opacity: 1; } 80% { transform: translateX(-4%); opacity: 1; } 100% { transform: translateX(-10%); opacity: 0; } }
 @keyframes cutin-text { 0% { opacity: 0; transform: translateX(calc(var(--dir, 1) * 40px)); } 25% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Guest helpers (militia) have no portrait: a simple framed card with their figure. */
+.bt-guest {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 3px solid #c9a24a;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 35%, #fff3d6, color-mix(in srgb, var(--phase) 45%, #8a6a44));
+  box-shadow: inset 0 0 0 2px #3a2210;
+}
+.bt-guest .unit-figure { position: absolute; left: 8%; top: 2%; width: 84%; height: 70%; }
+.bt-guest-name {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  font-size: clamp(8px, 1.4vh, 11px);
+  font-weight: 800;
+  text-align: center;
+  color: #3a2210;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

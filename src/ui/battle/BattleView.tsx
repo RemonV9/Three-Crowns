@@ -636,7 +636,14 @@ export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefs
               disabled={v.down}
               onClick={() => requestStratagem(u.uid)}
             >
-              <GeneralArt id={u.id} name={u.name} variant="card" expression={v.down ? 'sad' : ready ? 'happy' : 'neutral'} />
+              {generalsById[u.id] ? (
+                <GeneralArt id={u.id} name={u.name} variant="card" expression={v.down ? 'sad' : ready ? 'happy' : 'neutral'} />
+              ) : (
+                <span className="bt-guest">
+                  <EnemyFigure look={u.id} phase={u.phase} weapon={u.weapon} mirrored={false} />
+                  <span className="bt-guest-name">{u.name}</span>
+                </span>
+              )}
               <span className="bt-card-info">
                 <span className="bt-hp">
                   <small>HP</small> {Math.ceil(v.hp)}
