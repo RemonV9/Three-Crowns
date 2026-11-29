@@ -206,7 +206,8 @@ Hartstad ligt in puin. Xu Lan vindt de speler en wordt de eerste adviseur. Plund
 ## 11. Techniek
 - **TypeScript**, **Vite**, **React**, **Vitest**
 - Opslaan in **localStorage/IndexedDB**, met versienummer in het opslagbestand zodat oude saves kunnen worden omgezet
-- Later naar mobiel met **Capacitor**: geen browser-only API's gebruiken zonder alternatief, en de UI moet werken met aanraking (geen hover-only functies), staand formaat
+- Later naar mobiel met **Capacitor**: geen browser-only API's gebruiken zonder alternatief, en de UI moet werken met aanraking (geen hover-only functies)
+- **Liggend formaat (landscape)**: het spel is ontworpen voor een liggend scherm (zoals de meeste mobiele games in dit genre). Alle schermen gebruiken de volle breedte; ontwerp voor ongeveer 16:9 (bijvoorbeeld 1280×720 als referentie) en schaal mee naar kleinere en bredere schermen. Houd op telefoons in staande stand een melding "draai je toestel" aan. Op mobiel (Capacitor) wordt de oriëntatie op landscape vastgezet.
 - Hosting: itch.io of GitHub Pages (statische build)
 
 ### Mappenstructuur
