@@ -27,6 +27,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Ready-to-upload zip for itch.io (index.html at the root).
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: three-crowns-itch
+          path: dist
+          retention-days: 30
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
