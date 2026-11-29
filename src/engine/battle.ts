@@ -14,6 +14,7 @@ import {
 import { pickNormalTarget, resolveTargets } from './targeting';
 import { turnOrder } from './turnOrder';
 import type { BattleEvent, Outcome, Side, StratagemAction, Unit, UnitSpec } from './types';
+import type { OathDef } from '../data/oaths';
 
 export interface BattleOptions {
   seed: number;
@@ -22,6 +23,8 @@ export interface BattleOptions {
   config?: BattleConfig;
   /** Gold in the treasury (for Stratagems that scale with it). */
   gold?: number;
+  /** An active Sworn Oath in the player's team (joint meter and Stratagem). */
+  oath?: OathDef;
 }
 
 function createUnit(spec: UnitSpec, side: Side, index: number): Unit {
@@ -61,6 +64,10 @@ export class Battle {
   auto: boolean;
   gold: number;
   round = 0;
+  wave = 1;
+  readonly oath?: OathDef;
+  oathMeter = 0;
+  private enemyCount = 0;
   outcome: Outcome = 'ongoing';
 
   private readonly rng: Rng;
@@ -70,11 +77,13 @@ export class Battle {
     this.config = options.config ?? battleConfig;
     this.auto = options.auto ?? false;
     this.gold = options.gold ?? 0;
+    this.oath = options.oath;
     this.rng = createRng(options.seed);
     this.units = [
       ...player.map((s, i) => createUnit(s, 'player', i)),
       ...enemy.map((s, i) => createUnit(s, 'enemy', i)),
     ];
+    this.enemyCount = enemy.length;
     for (const u of this.units) u.fed = isFed(u, this.side(u.side));
   }
 
@@ -117,6 +126,11 @@ export class Battle {
     if (this.outcome !== 'ongoing') return [];
     const events: BattleEvent[] = [];
 
+    if (this.auto && this.canActivateOath()) {
+      events.push(...this.activateOath());
+      return events;
+    }
+
     const caster = this.nextAutoStratagem();
     if (caster) {
       this.executeStratagem(caster, events);
@@ -137,6 +151,62 @@ export class Battle {
     this.takeTurn(actor, events);
     this.checkOutcome(events);
     return events;
+  }
+
+  /**
+   * Starts the next wave: the defeated enemies leave and new ones arrive.
+   * The player's team keeps its HP, meters and statuses.
+   */
+  nextWave(enemy: readonly UnitSpec[]): BattleEvent[] {
+    for (let i = this.units.length - 1; i >= 0; i--) if (this.units[i]!.side === 'enemy') this.units.splice(i, 1);
+    const fresh = enemy.map((s) => createUnit(s, 'enemy', this.enemyCount++));
+    for (const u of fresh) this.units.push(u);
+    for (const u of fresh) u.fed = isFed(u, fresh);
+    this.wave += 1;
+    this.queue = [];
+    this.outcome = 'ongoing';
+    return [{ type: 'waveStart', wave: this.wave }];
+  }
+
+  /** True once any of the player's units has been defeated in this battle. */
+  get anyFell(): boolean {
+    return this.side('player').some((u) => u.hp <= 0);
+  }
+
+  private oathMembers(): Unit[] {
+    if (!this.oath) return [];
+    return this.side('player').filter((u) => this.oath!.members.includes(u.id));
+  }
+
+  canActivateOath(): boolean {
+    return (
+      !!this.oath &&
+      this.outcome === 'ongoing' &&
+      this.oathMeter >= this.config.meterMax &&
+      this.oathMembers().some((u) => u.hp > 0)
+    );
+  }
+
+  /** Fires the Sworn Oath's joint Stratagem. Costs nothing from the members' own meters. */
+  activateOath(): BattleEvent[] {
+    if (!this.canActivateOath()) return [];
+    const oath = this.oath!;
+    const events: BattleEvent[] = [{ type: 'oath', name: oath.jointName }];
+    this.oathMeter = 0;
+    events.push({ type: 'oathMeter', value: 0 });
+    for (const part of oath.parts) {
+      const caster = this.oathMembers().find((u) => u.id === part.member && u.hp > 0);
+      if (caster) this.applyAction(caster, part.action, [], events);
+    }
+    this.checkOutcome(events);
+    return events;
+  }
+
+  private gainOath(u: Unit, events: BattleEvent[]): void {
+    if (!this.oath || u.side !== 'player' || !this.oath.members.includes(u.id)) return;
+    const before = this.oathMeter;
+    this.oathMeter = Math.min(this.config.meterMax, this.oathMeter + this.oath.meterGain);
+    if (this.oathMeter !== before) events.push({ type: 'oathMeter', value: this.oathMeter });
   }
 
   /** Runs until the battle ends. Mainly for tests and simulations. */
@@ -196,6 +266,7 @@ export class Battle {
         events.push({ type: 'attack', source: u.uid, target: target.uid });
         this.dealDamage(u, target, this.config.normalAttackMultiplier, events);
         this.gainMeter(u, this.config.meterGainOnAction, events);
+        this.gainOath(u, events);
       }
     }
 
@@ -209,6 +280,7 @@ export class Battle {
     events.push({ type: 'meter', unit: caster.uid, value: 0 });
     let lastTargets: Unit[] = [];
     for (const action of def.actions) lastTargets = this.applyAction(caster, action, lastTargets, events);
+    this.gainOath(caster, events);
   }
 
   /** Multiplier for a damage action after its special scaling rules. */

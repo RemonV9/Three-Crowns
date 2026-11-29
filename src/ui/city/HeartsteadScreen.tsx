@@ -21,7 +21,7 @@ import { formatDuration, formatRate } from './format';
 import { ResourceIcon } from './ResourceIcon';
 import { TownScene, type Plop, type Walker } from './TownScene';
 import { GeneralTownPanel } from './GeneralTownPanel';
-import { SceneView } from '../story/SceneView';
+import { bondLines, SceneView } from '../story/SceneView';
 import { dialogue } from '../../data/dialogue';
 import { canTalk, markSceneSeen, pendingBlueprints, pendingScene } from '../../engine/bond';
 import { createRng } from '../../engine/rng';
@@ -44,6 +44,8 @@ export interface HubButton {
 interface Props {
   game: GameState;
   onChange: (update: (g: GameState) => GameState) => void;
+  /** A nudge shown at the bottom of the town (e.g. where to go next). */
+  hint?: string | null;
   left: HubButton[];
   right: HubButton[];
 }
@@ -118,7 +120,7 @@ function RoundButton({ b }: { b: HubButton }) {
 }
 
 /** Heartstead: the town is the home screen; everything else opens from its buttons. */
-export function HeartsteadScreen({ game, onChange, left, right }: Props) {
+export function HeartsteadScreen({ game, onChange, hint, left, right }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [selection, setSelection] = useState<Selection>(null);
   const [plops, setPlops] = useState<Plop[]>([]);
@@ -253,11 +255,11 @@ export function HeartsteadScreen({ game, onChange, left, right }: Props) {
           ) : null}
         </aside>
       )}
-      {!selection && city.buildings.length === 0 && <p className="town-hint">{t.hint}</p>}
+      {!selection && (hint || city.buildings.length === 0) && <p className="town-hint">{hint ?? t.hint}</p>}
       {scene && dialogue[scene.id] && (
         <SceneView
-          generalId={scene.id}
-          scene={dialogue[scene.id]!.scenes[scene.level]}
+          place={dialogue[scene.id]!.scenes[scene.level].place}
+          lines={bondLines(scene.id, dialogue[scene.id]!.scenes[scene.level].lines)}
           onDone={() => {
             onChange((g) => markSceneSeen(g, scene.id, scene.level));
             setScene(null);

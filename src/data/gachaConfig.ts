@@ -23,10 +23,9 @@ export const progressionConfig = {
 
 /** What a new game starts with (until the Chapter 1 story hands these out). */
 export const newGameConfig = {
-  seals: 20,
+  /** Seals come from the first missions (the story raises the Banner in mission 3). */
+  seals: 0,
   roster: ['xu_lan'],
-  /** Banner Seals for winning the test skirmish (missions replace this in step 10). */
-  skirmishReward: 3,
 };
 
 /** Weights for the single 'Power' number shown on cards and the sortie panel. */

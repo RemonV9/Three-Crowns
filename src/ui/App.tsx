@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { gachaConfig, newGameConfig } from '../data/gachaConfig';
+import { gachaConfig } from '../data/gachaConfig';
 import { bannerPool, generals } from '../data/generals';
-import { teamSpecs } from '../engine/progression';
-import { rewardBattleBond } from '../engine/bond';
-import { rewardBattleXp } from '../engine/growth';
-import { members } from '../engine/formation';
 import { strings } from '../data/strings';
 import type { Formation } from '../engine/formation';
 import { createRng } from '../engine/rng';
-import { addSeals, newGame, raiseBanner, tick, withFormation, type GameState } from '../engine/state';
-import { battleUnlocked } from '../engine/city';
+import { newGame, raiseBanner, tick, withFormation, type GameState } from '../engine/state';
+import { currentMission, missionLock } from '../engine/campaign';
 import type { NavScreenId, ScreenId } from './screens';
 import { TitleScreen } from './screens/TitleScreen';
-import { PlaceholderScreen } from './screens/PlaceholderScreen';
 import { RotateNotice } from './components/RotateNotice';
 import { NavIcon } from './components/NavIcon';
 import { ScreenFrame } from './components/ScreenFrame';
-import { BattleScreen } from './battle/BattleScreen';
+import { CampaignScreen } from './campaign/CampaignScreen';
 import { GeneralsScreen } from './screens/GeneralsScreen';
 import { FormationScreen } from './screens/FormationScreen';
 import { BannerScreen } from './banner/BannerScreen';
@@ -56,10 +51,6 @@ export function App() {
     return result.outcomes;
   };
 
-  const winSkirmish = () => {
-    setGame((g) => rewardBattleXp(rewardBattleBond(addSeals(g, newGameConfig.skirmishReward), members(g.formation)), members(g.formation)));
-    return strings.battle.reward(newGameConfig.skirmishReward);
-  };
 
   if (screen === 'title') {
     return (
@@ -105,8 +96,9 @@ export function App() {
         <HeartsteadScreen
           game={game}
           onChange={setGame}
+          hint={!game.campaign.cleared.c1m1 ? strings.campaign.townHint : null}
           left={[
-            hub('battle', { big: true, locked: !battleUnlocked(game.city) }),
+            hub('battle', { big: true, badge: !game.campaign.cleared[currentMission(game).id] && !missionLock(game, currentMission(game), Date.now(), 5) }),
             hub('formation'),
           ]}
           right={[
@@ -115,14 +107,7 @@ export function App() {
           ]}
         />
       ) : screen === 'battle' ? (
-        framed(
-          'battle',
-          battleUnlocked(game.city) ? (
-            <BattleScreen team={teamSpecs(game)} gold={game.city.resources.gold} onVictory={winSkirmish} />
-          ) : (
-            <PlaceholderScreen screen="battle" text={strings.city.battleLocked} />
-          ),
-        )
+        framed('battle', <CampaignScreen game={game} onChange={setGame} onFormation={() => setScreen('formation')} />)
       ) : screen === 'generals' ? (
         framed('generals', <GeneralsScreen game={game} onChange={setGame} />)
       ) : screen === 'formation' ? (

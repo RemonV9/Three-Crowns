@@ -151,4 +151,7 @@ export type BattleEvent =
   | { type: 'stunned'; unit: string }
   | { type: 'meter'; unit: string; value: number }
   | { type: 'defeated'; unit: string }
-  | { type: 'battleEnd'; outcome: Exclude<Outcome, 'ongoing'> };
+  | { type: 'battleEnd'; outcome: Exclude<Outcome, 'ongoing'> }
+  | { type: 'waveStart'; wave: number }
+  | { type: 'oath'; name: string }
+  | { type: 'oathMeter'; value: number };

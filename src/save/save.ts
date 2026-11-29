@@ -8,13 +8,15 @@ import { gifts as giftDefs, type GiftId } from '../data/bond';
 import type { BondState } from '../engine/bond';
 import { maxLevel, type Growth } from '../engine/growth';
 import { growthConfig } from '../data/progression';
+import { newCampaign, type CampaignState } from '../engine/campaign';
+import { campaignConfig, chapter1 } from '../data/missions';
 
 /**
  * Versioned save file. When the shape of GameState changes, bump
  * SAVE_VERSION and add a migration from the previous version, so older
  * saves keep working.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SaveFile {
   version: number;
@@ -31,6 +33,8 @@ export const migrations: Migrations = {
   2: (s) => ({ ...s, bond: {}, gifts: {} }),
   // v4 added levels, Forge weapons and Stratagem levels.
   3: (s) => ({ ...s, growth: {} }),
+  // v5 added the campaign (Chapter 1) and stamina.
+  4: (s) => ({ ...s, campaign: undefined }),
 };
 
 export type LoadResult =
@@ -126,6 +130,20 @@ function sanitizeGrowth(raw: unknown, roster: Record<string, number>): Record<st
   return out;
 }
 
+function sanitizeCampaign(raw: unknown): CampaignState {
+  const fresh = newCampaign(Date.now());
+  if (!isObj(raw)) return fresh;
+  const ids = new Set(chapter1.missions.map((m) => m.id));
+  const cleared: Record<string, number> = {};
+  if (isObj(raw.cleared)) for (const [id, v] of Object.entries(raw.cleared)) if (ids.has(id)) cleared[id] = clampInt(v, 1, 3, 1);
+  return {
+    cleared,
+    stamina: clampInt(raw.stamina, 0, campaignConfig.staminaMax, fresh.stamina),
+    staminaAt: num(raw.staminaAt, fresh.staminaAt),
+    chapterRewarded: Array.isArray(raw.chapterRewarded) ? raw.chapterRewarded.filter((x): x is string => typeof x === 'string') : [],
+  };
+}
+
 /** Repairs anything out of range instead of rejecting the whole save. */
 export function sanitizeState(raw: Record<string, unknown>): GameState {
   const roster: Record<string, number> = {};
@@ -143,6 +161,7 @@ export function sanitizeState(raw: Record<string, unknown>): GameState {
     bond: sanitizeBond(raw.bond),
     gifts: sanitizeGifts(raw.gifts),
     growth: sanitizeGrowth(raw.growth, roster),
+    campaign: sanitizeCampaign(raw.campaign),
   };
 }
 

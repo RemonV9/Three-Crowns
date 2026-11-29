@@ -124,7 +124,8 @@
   animation: banner-in calc(300ms / var(--spd)) ease-out forwards;
 }
 .bf-banner small { color: var(--parchment); font-size: clamp(11px, 2.2vh, 15px); letter-spacing: 0.1em; }
-.bf-banner strong { font-size: clamp(20px, 5vh, 38px); letter-spacing: 0.06em; text-shadow: 0 0 12px currentColor; }
+.bf-banner { max-width: 92vw; text-align: center; }
+.bf-banner strong { font-size: clamp(18px, 4.4vh, 34px); letter-spacing: 0.05em; text-shadow: 0 0 12px currentColor; white-space: normal; line-height: 1.15; }
 
 .bf-start {
   position: absolute;
@@ -300,3 +301,31 @@
 @media (max-height: 420px) {
   .bt-card { width: clamp(52px, 8vw, 80px); }
 }
+
+/* Sworn Oath joint Stratagem button */
+.bt-oath {
+  --fill: 0%;
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(clamp(62px, 9.2vw, 118px) * 1.333 + 22px);
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(54px, 12vh, 76px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #f28ab0;
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  background: conic-gradient(#f28ab0 var(--fill), rgba(40, 16, 24, 0.85) var(--fill));
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  justify-content: center;
+}
+.bt-oath svg { width: 64%; height: auto; }
+.bt-oath.is-ready { animation: oath-pulse 1s ease-in-out infinite; }
+.bt-oath.is-queued { box-shadow: 0 0 18px #fff; }
+@keyframes oath-pulse { 0%, 100% { box-shadow: 0 0 6px #f28ab0; transform: scale(1); } 50% { box-shadow: 0 0 22px #ffd1e0; transform: scale(1.08); } }
+@media (max-height: 420px) { .bt-oath { bottom: calc(clamp(52px, 8vw, 80px) * 1.333 + 18px); } }

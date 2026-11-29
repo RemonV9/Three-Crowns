@@ -13,5 +13,6 @@ export const battleTiming = {
   stratagemIntro: 750, // flash + name banner
   stratagemImpact: 650, // all hits land at once
   float: 900, // floating numbers
+  waveGap: 700, // pause after a wave is cleared
   speeds: [1, 2, 3] as const,
 };

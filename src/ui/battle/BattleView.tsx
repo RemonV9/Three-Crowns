@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { battleTiming } from '../../data/battleTiming';
 import { strings } from '../../data/strings';
 import { Battle } from '../../engine/battle';
-import type { BattleEvent, Outcome, StatusType, UnitSpec } from '../../engine/types';
+import type { BattleEvent, StatusType, UnitSpec } from '../../engine/types';
 import { PHASE_COLORS } from '../theme';
 import { lungePosition, slotPosition, type Point } from './layout';
 import { StatusIcon } from './StatusIcon';
 import { UnitFigure } from './UnitFigure';
 import { GeneralArt } from '../art/GeneralArt';
+import { generalsById } from '../../data/generals';
+import type { OathDef } from '../../data/oaths';
 
 const T = battleTiming;
 
@@ -59,21 +61,35 @@ export interface BattlePrefs {
   auto: boolean;
 }
 
-interface Props {
-  player: UnitSpec[];
-  enemy: UnitSpec[];
-  seed: number;
-  gold?: number;
-  prefs: BattlePrefs;
-  onPrefsChange: (prefs: BattlePrefs) => void;
-  onRestart: () => void;
-  onExit: () => void;
-  /** Called once when the battle ends. Returns a reward line to show, if any. */
-  onFinish?: (outcome: Exclude<Outcome, 'ongoing'>) => string | null;
+export interface BattleResult {
+  won: boolean;
+  anyFell: boolean;
+  rounds: number;
+  waves: number;
+  seconds: number;
 }
 
-export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange, onRestart, onExit, onFinish }: Props) {
-  const [battle] = useState(() => new Battle(player, enemy, { seed, auto: prefs.auto, gold }));
+interface Props {
+  player: UnitSpec[];
+  /** Enemy units per wave; the next wave arrives when one is cleared. */
+  waves: UnitSpec[][];
+  seed: number;
+  gold?: number;
+  oath?: OathDef;
+  prefs: BattlePrefs;
+  onPrefsChange: (prefs: BattlePrefs) => void;
+  /** Retreat: leave the battle without a result. */
+  onExit: () => void;
+  /** Called once when the battle is won or lost. */
+  onComplete: (result: BattleResult) => void;
+}
+
+export function BattleView({ player, waves, seed, gold = 0, oath, prefs, onPrefsChange, onExit, onComplete }: Props) {
+  const [battle] = useState(() => new Battle(player, waves[0] ?? [], { seed, auto: prefs.auto, gold, oath }));
+  const [wave, setWave] = useState(1);
+  const [oathMeter, setOathMeter] = useState(0);
+  const [oathQueued, setOathQueued] = useState(false);
+  const oathRef = useRef(false);
   const [view, setView] = useState(() => snapshot(battle));
   const [round, setRound] = useState(0);
   const [active, setActive] = useState<string | null>(null);
@@ -83,10 +99,9 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
   const [banner, setBanner] = useState<Banner | null>(null);
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null);
   const [shake, setShake] = useState(0);
-  const [startBanner, setStartBanner] = useState(true);
-  const [result, setResult] = useState<{ outcome: Exclude<Outcome, 'ongoing'>; seconds: number; reward: string | null } | null>(null);
-  const onFinishRef = useRef(onFinish);
-  onFinishRef.current = onFinish;
+  const [startBanner, setStartBanner] = useState<string | null>(waves.length > 1 ? strings.battle.wave(1, waves.length) : strings.battle.start);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
   const [queued, setQueued] = useState<string[]>([]);
 
   const speedRef = useRef(prefs.speed);
@@ -100,9 +115,8 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
     battle.auto = prefs.auto;
   }, [prefs, battle]);
 
-  const positions = useRef<Record<string, Point>>(
-    Object.fromEntries(battle.units.map((u) => [u.uid, slotPosition(u.side, u.row, u.slot)])),
-  ).current;
+  const positions = useRef<Record<string, Point>>({}).current;
+  for (const u of battle.units) positions[u.uid] ??= slotPosition(u.side, u.row, u.slot);
 
   // ------------------------------------------------------------ playback loop
   useEffect(() => {
@@ -246,6 +260,19 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
             applyEvent(e);
             if (!inStratagem) await sleep(T.defeated);
             break;
+          case 'oath': {
+            setFlash({ id: nextId.current++, color: '#f7a8c4' });
+            setBanner({ id: nextId.current++, caster: oath?.name ?? '', name: e.name, side: 'player', color: '#f28ab0', text: '#ffe6ef' });
+            oathRef.current = false;
+            setOathQueued(false);
+            await sleep(T.stratagemIntro * 1.3);
+            inStratagem = true;
+            setShake((s) => s + 1);
+            break;
+          }
+          case 'oathMeter':
+            setOathMeter(e.value);
+            break;
           case 'battleEnd':
             break;
           default:
@@ -263,24 +290,39 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
       const started = performance.now();
       try {
         await sleep(T.intro);
-        setStartBanner(false);
-        while (battle.outcome === 'ongoing') {
-          let events: BattleEvent[] = [];
-          while (events.length === 0 && pendingRef.current.length > 0) {
-            const uid = pendingRef.current.shift()!;
-            setQueued([...pendingRef.current]);
-            events = battle.activateStratagem(uid);
+        setStartBanner(null);
+        for (;;) {
+          while (battle.outcome === 'ongoing') {
+            let events: BattleEvent[] = [];
+            if (oathRef.current) events = battle.activateOath();
+            oathRef.current = false;
+            while (events.length === 0 && pendingRef.current.length > 0) {
+              const uid = pendingRef.current.shift()!;
+              setQueued([...pendingRef.current]);
+              events = battle.activateStratagem(uid);
+            }
+            if (events.length === 0) events = battle.step();
+            await play(events);
+            setView(snapshot(battle));
           }
-          if (events.length === 0) events = battle.step();
-          await play(events);
+          if (battle.outcome !== 'victory' || battle.wave >= waves.length) break;
+          // Next wave: the defeated enemies clear and new ones march in.
+          await sleep(T.waveGap);
+          battle.nextWave(waves[battle.wave]!);
+          for (const u of battle.units) positions[u.uid] ??= slotPosition(u.side, u.row, u.slot);
+          setWave(battle.wave);
           setView(snapshot(battle));
+          setStartBanner(strings.battle.wave(battle.wave, waves.length));
+          await sleep(T.intro);
+          setStartBanner(null);
         }
         setActive(null);
-        const outcome = battle.outcome as Exclude<Outcome, 'ongoing'>;
-        setResult({
-          outcome,
+        onCompleteRef.current({
+          won: battle.outcome === 'victory',
+          anyFell: battle.anyFell,
+          rounds: battle.round,
+          waves: battle.wave,
           seconds: Math.round((performance.now() - started) / 1000),
-          reward: onFinishRef.current?.(outcome) ?? null,
         });
       } catch (err) {
         if (err !== CANCELLED) throw err;
@@ -303,6 +345,12 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
     },
     [battle],
   );
+
+  const requestOath = () => {
+    if (!battle.canActivateOath() || oathRef.current) return;
+    oathRef.current = true;
+    setOathQueued(true);
+  };
 
   const cycleSpeed = () => {
     const speeds = T.speeds as readonly number[];
@@ -349,13 +397,13 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
                 className="bf-figure"
                 style={{ animationName: hitCount ? (hitCount % 2 ? 'hit-a' : 'hit-b') : 'none' }}
               >
-                {u.side === 'player' ? (
+                {u.side === 'player' && generalsById[u.id] ? (
                   <GeneralArt id={u.id} variant="chibi" expression={v.down ? 'sad' : 'neutral'} />
                 ) : (
                   <UnitFigure phase={u.phase} weapon={u.weapon} side={u.side} />
                 )}
               </div>
-              {u.side === 'enemy' && <div className="bf-name">{u.name}</div>}
+              {(u.side === 'enemy' || !generalsById[u.id]) && <div className="bf-name">{u.name}</div>}
               {floats
                 .filter((f) => f.uid === u.uid)
                 .map((f) => (
@@ -374,10 +422,15 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
             <strong style={{ color: banner.text, textShadow: `0 0 14px ${banner.color}, 0 2px 0 #000` }}>{banner.name}</strong>
           </div>
         )}
-        {startBanner && <div className="bf-start">{strings.battle.start}</div>}
+        {startBanner && (
+          <div key={startBanner} className="bf-start">
+            {startBanner}
+          </div>
+        )}
       </div>
 
       <div className="bt-info">
+        {waves.length > 1 && <span className="bt-pill">{strings.battle.wave(wave, waves.length)}</span>}
         <span className="bt-pill">{round > 0 ? strings.battle.round(round) : strings.battle.start}</span>
       </div>
       <button type="button" className="btn-small bt-retreat" onClick={onExit}>
@@ -410,7 +463,7 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
               disabled={v.down}
               onClick={() => requestStratagem(u.uid)}
             >
-              <GeneralArt id={u.id} variant="card" expression={v.down ? 'sad' : ready ? 'happy' : 'neutral'} />
+              <GeneralArt id={u.id} name={u.name} variant="card" expression={v.down ? 'sad' : ready ? 'happy' : 'neutral'} />
               <span className="bt-card-info">
                 <span className="bt-hp">
                   <small>HP</small> {Math.ceil(v.hp)}
@@ -428,20 +481,22 @@ export function BattleView({ player, enemy, seed, gold = 0, prefs, onPrefsChange
         })}
       </div>
 
-      {result && (
-        <div className={`bf-result is-${result.outcome}`}>
-          <h2>{result.outcome === 'victory' ? strings.battle.victory : strings.battle.defeat}</h2>
-          <p>{strings.battle.stats(Math.min(battle.round, battle.config.maxRounds), result.seconds)}</p>
-          {result.reward && <p className="bf-reward">{result.reward}</p>}
-          <div className="bf-result-buttons">
-            <button type="button" className="btn-seal" onClick={onRestart}>
-              {strings.battle.fightAgain}
-            </button>
-            <button type="button" className="btn-small" onClick={onExit}>
-              {strings.battle.leave}
-            </button>
-          </div>
-        </div>
+      {oath && (
+        <button
+          type="button"
+          className={`bt-oath${oathMeter >= battle.config.meterMax ? ' is-ready' : ''}${oathQueued ? ' is-queued' : ''}`}
+          onClick={requestOath}
+          aria-label={oath.jointName}
+          style={{ '--fill': `${(oathMeter / battle.config.meterMax) * 100}%` } as CSSProperties}
+        >
+          <svg viewBox="0 0 40 40" aria-hidden>
+            {[0, 72, 144, 216, 288].map((r) => (
+              <ellipse key={r} cx="20" cy="11" rx="6" ry="8" fill="#f7b6c8" stroke="#d9748f" strokeWidth="1" transform={`rotate(${r} 20 20)`} />
+            ))}
+            <circle cx="20" cy="20" r="4" fill="#ffd45a" />
+          </svg>
+          <span>{oathMeter >= battle.config.meterMax ? strings.battle.ready : `${Math.round(oathMeter)}%`}</span>
+        </button>
       )}
     </div>
   );

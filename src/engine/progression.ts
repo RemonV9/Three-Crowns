@@ -1,6 +1,7 @@
 import { getGeneral, toUnitSpec } from '../data/generals';
 import { bondLevel, bondOf, bondStatMultiplier } from './bond';
 import { cityBuffs } from './city';
+import { activeOath } from '../data/oaths';
 import { growthOf, levelMultiplier, skillMultiplier, weaponMultiplier } from './growth';
 import type { GameState } from './state';
 import type { Row, Stats, UnitSpec } from './types';
@@ -33,7 +34,7 @@ export function statsFor(state: GameState, id: string): Stats {
   return unitSpecFor(state, id, 'front', 0).stats;
 }
 
-/** The current formation as battle units. */
+/** The current formation as battle units, with a Sworn Oath bonus if all its members are in. */
 export function teamSpecs(state: GameState): UnitSpec[] {
   const specs: UnitSpec[] = [];
   for (const row of ['front', 'back'] as const) {
@@ -41,5 +42,18 @@ export function teamSpecs(state: GameState): UnitSpec[] {
       if (id && id in state.roster) specs.push(unitSpecFor(state, id, row, slot));
     });
   }
+  const oath = activeOath(specs.map((u) => u.id));
+  if (oath) {
+    for (const u of specs) {
+      if (!oath.members.includes(u.id)) continue;
+      u.oath = oath.id;
+      u.stats = { ...u.stats, attack: Math.round(u.stats.attack * (1 + oath.attackBonus)) };
+    }
+  }
   return specs;
+}
+
+/** The Sworn Oath active in the current formation, if any. */
+export function teamOath(state: GameState) {
+  return activeOath(teamSpecs(state).map((u) => u.id));
 }

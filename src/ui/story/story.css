@@ -11,7 +11,13 @@
   animation: portrait-in 400ms ease-out;
 }
 .scene-portrait svg { display: block; width: 100%; height: auto; }
-.scene-portrait.is-listening { filter: brightness(0.7) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45)); transform: translateX(-50%) scale(0.97); }
+.scene-portrait.is-left { left: 30%; }
+.scene-portrait.is-right { left: 70%; }
+.scene-portrait.is-listening { filter: brightness(0.6) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45)); transform: translateX(-50%) scale(0.95); z-index: 0; }
+.scene-portrait:not(.is-listening) { z-index: 1; }
+.scene-box { z-index: 2; }
+.scene-box.is-narrator { background: linear-gradient(rgba(20, 12, 8, 0.92), rgba(40, 24, 14, 0.92)); border-color: #8a6a3a; }
+.scene-box.is-narrator p { color: #f3e6c8; font-style: italic; }
 .scene .scene-skip { position: absolute; top: 12px; right: max(12px, env(safe-area-inset-right)); background: #3a2416; color: #fff6e0; border-color: var(--gold); }
 .scene-box {
   position: absolute;

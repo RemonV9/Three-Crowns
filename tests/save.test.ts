@@ -30,6 +30,7 @@ describe('save files', () => {
     table[1] = (s) => s;
     table[2] = (s) => s;
     table[3] = (s) => s;
+    table[4] = (s) => s;
     const result = deserialize(old, table);
     expect(result.ok && result.state.seals).toBe(42);
     expect(result.ok && result.migratedFrom).toBe(0);

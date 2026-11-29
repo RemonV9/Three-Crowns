@@ -16,6 +16,8 @@ export type { Expression };
 interface Props {
   id: string;
   variant: ArtVariant;
+  /** Name for the fallback art when the id is not a general (e.g. a helper). */
+  name?: string;
   expression?: Expression;
   className?: string;
   style?: CSSProperties;
@@ -67,7 +69,7 @@ function PortraitLayers({ a, weapon, expression, uid }: { a: Appearance; weapon:
  * The single entry point for a general's image. Every screen uses this, so
  * the generated art can later be swapped for real illustrations in one place.
  */
-export function GeneralArt({ id, variant, expression = 'neutral', className, style }: Props) {
+export function GeneralArt({ id, variant, name, expression = 'neutral', className, style }: Props) {
   const rawId = useId();
   const uid = `ga${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
   const general = generalsById[id];
@@ -86,7 +88,7 @@ export function GeneralArt({ id, variant, expression = 'neutral', className, sty
         </span>
       );
     }
-    const initials = (general?.name ?? '?')
+    const initials = (general?.name ?? name ?? '?')
       .split(' ')
       .map((w) => w[0])
       .join('');
