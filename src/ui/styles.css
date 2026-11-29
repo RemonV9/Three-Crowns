@@ -165,3 +165,33 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   50%, 75% { transform: rotate(-90deg); }
   100% { transform: rotate(0deg); }
 }
+
+/* Battle simulator (temporary, step 2) */
+.sim-layout { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 16px; align-items: start; }
+.sim-side { display: flex; flex-direction: column; gap: 12px; }
+.sim-side .btn-seal { font-size: 17px; }
+.sim-outcome { text-align: center; font-size: 26px; color: var(--gold); letter-spacing: 0.06em; }
+.sim-outcome.is-defeat { color: var(--lacquer-bright); }
+.sim-outcome small { display: block; font-size: 12px; color: var(--text-dim); letter-spacing: 0; }
+.sim-team h3, .sim-log h3 { margin: 0 0 6px; font-size: 14px; color: var(--gold); letter-spacing: 0.06em; }
+.sim-unit { display: grid; grid-template-columns: 12px 1fr 80px 74px; gap: 6px; align-items: center; font-size: 13px; padding: 2px 0; }
+.sim-unit.is-down { opacity: 0.4; }
+.sim-hp-bar { height: 6px; background: #000; border-radius: 3px; overflow: hidden; }
+.sim-hp-bar > span { display: block; height: 100%; background: var(--jade); }
+.sim-hp-text { text-align: right; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.phase-dot { width: 10px; height: 10px; border-radius: 50%; }
+.phase-wood { background: var(--wood); }
+.phase-fire { background: var(--fire); }
+.phase-earth { background: var(--earth); }
+.phase-metal { background: var(--metal); }
+.phase-water { background: var(--water); }
+.sim-log { max-height: calc(100vh - 170px); overflow-y: auto; user-select: text; }
+.sim-log ol { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.55; }
+.log-round { color: var(--gold-dim); text-align: center; margin-top: 6px; }
+.log-player { color: #b9e4cf; }
+.log-enemy { color: #f0b3a8; }
+.log-stratagem { color: var(--gold) !important; font-weight: bold; }
+.log-status { font-style: italic; opacity: 0.85; }
+.log-defeat { color: var(--lacquer-bright) !important; }
+.log-end { color: var(--gold); font-size: 18px; text-align: center; margin-top: 8px; }
+@media (max-width: 700px) { .sim-layout { grid-template-columns: 1fr; } .sim-log { max-height: none; } }
